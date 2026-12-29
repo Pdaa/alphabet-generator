@@ -5,8 +5,8 @@
 <link rel="icon" href="data:,">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Alphabet Generator</title>
-<meta name="claude:search" content="A parametric 3D alphabet maker for 3D printing: type a word and every letter becomes a tile of thin fins that echo the letter's shape and step down in height. Pick from 22 fonts or load your own, change spacing, heights, wobble and tile shape, watch a live 3D preview, and download STL files. Green-on-black terminal look.">
-<meta name="description" content="Design 3D-printable letter tiles made of fins that follow the shape of each letter. 22 fonts or your own, adjustable fins, heights and tiles, with STL download, right in the browser.">
+<meta name="claude:search" content="A parametric 3D alphabet maker for 3D printing: type a word and every letter becomes a tile of thin fins that echo the letter's shape and step down in height. Pick from 56 fonts or load your own, change spacing, heights, wobble and tile shape, watch a live 3D preview, and download STL files. Green-on-black terminal look.">
+<meta name="description" content="Design 3D-printable letter tiles made of fins that follow the shape of each letter. 56 fonts or your own, adjustable fins, heights and tiles, with STL download, right in the browser.">
 <style>
 /* The look of the other generators: an old green-phosphor terminal. Controls left and right, the letters in the middle. */
 :root{color-scheme:dark;--bg:#000;--panel:#010801;--line:#0d4a1c;--ink:#39ff6a;--mute:#22b04a;--acc:#39ff6a;--dim:#03170a;--glow:0 0 6px rgba(57,255,106,.45)}
@@ -88,7 +88,7 @@ textarea:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 .seg{margin-bottom:6px}
 </style>
 <script type="importmap">
-{ "imports": { "three": "./vendor/three.module.min.js?v=1.1.2" } }
+{ "imports": { "three": "./vendor/three.module.min.js?v=1.2.0" } }
 </script>
 </head>
 <body>
@@ -174,13 +174,13 @@ textarea:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
   </div>
 </section>
 </main>
-<script src="support.js?v=1.1.2" data-app="alphabet-generator"></script>
+<script src="support.js?v=1.2.0" data-app="alphabet-generator"></script>
 <script type="module">
 import * as THREE from 'three';
-import { OrbitControls } from './vendor/OrbitControls.js?v=1.1.2';
-import { DEFAULTS, CUTS, PROFILES, LAYOUTS, TILE_SHAPES, DRAWN, OUTLINE, isDrawn, clean, buildTile, buildPlate, layoutTiles, finHeight, hasGlyph, join, volume, toSTL, zip, randomParams, flatten, drawnLetter } from './alphabet.js?v=1.1.2';
+import { OrbitControls } from './vendor/OrbitControls.js?v=1.2.0';
+import { DEFAULTS, CUTS, PROFILES, LAYOUTS, TILE_SHAPES, DRAWN, OUTLINE, GROUPS, isDrawn, clean, buildTile, buildPlate, layoutTiles, finHeight, hasGlyph, join, volume, toSTL, zip, randomParams, flatten, drawnLetter } from './alphabet.js?v=1.2.0';
 
-const APP_VERSION = '1.1.2';   // also in package.json and the ?v= of the imports (checked by tests/test_mesh.mjs)
+const APP_VERSION = '1.2.0';   // also in package.json and the ?v= of the imports (checked by tests/test_mesh.mjs)
 const $ = id => document.getElementById(id), all = q => [...document.querySelectorAll(q)];
 $('ver').textContent = 'v' + APP_VERSION;
 const STYLE = ['bowl', 'corner', 'cut', 'waist', 'arch', 'slant', 'aspect'];
@@ -243,7 +243,7 @@ function fontButtons() {
     b.onclick = () => { remember(); note(''); openFonts(false); setFont(id); };
     return b;
   };
-  $('fonts').replaceChildren(...(FONTS.own ? [title('your font'), option('own')] : []), title('line fonts, adjustable'), ...Object.keys(DRAWN).map(option), title('outline fonts'), ...Object.keys(OUTLINE).map(option));
+  $('fonts').replaceChildren(...(FONTS.own ? [title('your font'), option('own')] : []), title('line fonts, adjustable'), ...Object.keys(DRAWN).map(option), ...Object.entries(GROUPS).flatMap(([t, f]) => [title(t), ...Object.keys(f).map(option)]));
 }
 function openFonts(on, focus = true) {
   $('fonts').classList.toggle('hide', !on); $('fontBtn').setAttribute('aria-expanded', on);

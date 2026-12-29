@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.2.0
+- 34 more fonts: 5 line fonts and 29 outline fonts, sorted into groups.
+
 ## 1.1.2
 - Lowest goes down to 0, and starts there: the fins step all the way down into the base.
 - Rare random designs no longer leave a tiny crack in the mesh.

@@ -34,12 +34,21 @@ export const DRAWN = {
   deco:    { name: 'Deco',    bowl: 1,    corner: 0,    cut: 'round', waist: 0.3,  arch: 0, slant: 0,  aspect: 0.7 },
   skyline: { name: 'Skyline', bowl: 0.8,  corner: 0.2,  cut: 'round', waist: 0.7,  arch: 1, slant: 0,  aspect: 0.5 },
   speed:   { name: 'Speed',   bowl: 0.5,  corner: 0.15, cut: 'cut',   waist: 0.45, arch: 1, slant: 14, aspect: 0.85 },
+  diamond: { name: 'Diamond', bowl: 1,    corner: 0,    cut: 'cut',   waist: 0.5,  arch: 0, slant: 0,  aspect: 1 },
+  pill:    { name: 'Pill',    bowl: 1,    corner: 1,    cut: 'round', waist: 0.5,  arch: 1, slant: 0,  aspect: 0.55 },
+  retro:   { name: 'Retro',   bowl: 0.4,  corner: 0.4,  cut: 'round', waist: 0.68, arch: 1, slant: 0,  aspect: 0.85 },
+  swing:   { name: 'Swing',   bowl: 1,    corner: 0,    cut: 'round', waist: 0.4,  arch: 0, slant: 12, aspect: 0.8 },
+  tower:   { name: 'Tower',   bowl: 0,    corner: 0,    cut: 'round', waist: 0.75, arch: 1, slant: 0,  aspect: 0.45 },
 };
-export const OUTLINE = {
-  'bebas-neue': 'Bebas', anton: 'Anton', poppins: 'Poppins', righteous: 'Righteous', fredoka: 'Fredoka', orbitron: 'Orbitron',
-  audiowide: 'Audiowide', bungee: 'Bungee', 'press-start-2p': 'Pixel', 'abril-fatface': 'Abril', 'playfair-display': 'Playfair',
-  limelight: 'Limelight', lobster: 'Lobster', pacifico: 'Pacifico', unifrakturcook: 'Fraktur',
+export const GROUPS = {
+  'bold': { 'bebas-neue': 'Bebas', anton: 'Anton', oswald: 'Oswald', poppins: 'Poppins', 'archivo-black': 'Archivo Black', 'russo-one': 'Russo', 'passion-one': 'Passion', 'fugaz-one': 'Fugaz', graduate: 'Graduate' },
+  'round and fun': { fredoka: 'Fredoka', 'baloo-2': 'Baloo', comfortaa: 'Comfortaa', righteous: 'Righteous', 'titan-one': 'Titan', chango: 'Chango', 'bowlby-one': 'Bowlby', bangers: 'Bangers', shrikhand: 'Shrikhand' },
+  'tech and pixel': { orbitron: 'Orbitron', audiowide: 'Audiowide', michroma: 'Michroma', 'chakra-petch': 'Chakra Petch', bungee: 'Bungee', 'press-start-2p': 'Pixel', silkscreen: 'Silkscreen', vt323: 'Terminal' },
+  'classic and slab': { 'abril-fatface': 'Abril', 'playfair-display': 'Playfair', 'rozha-one': 'Rozha', cinzel: 'Cinzel', limelight: 'Limelight', 'alfa-slab-one': 'Alfa Slab', rye: 'Rye' },
+  'handwritten': { lobster: 'Lobster', pacifico: 'Pacifico', 'oleo-script': 'Oleo Script', 'kaushan-script': 'Kaushan', 'caveat-brush': 'Caveat Brush', 'berkshire-swash': 'Berkshire' },
+  'special': { unifrakturcook: 'Fraktur', 'uncial-antiqua': 'Uncial', creepster: 'Creepster', 'stardos-stencil': 'Stencil', 'black-ops-one': 'Black Ops' },
 };
+export const OUTLINE = Object.assign({}, ...Object.values(GROUPS));
 export const isDrawn = p => p.font in DRAWN;
 
 /** Any numbers in, settings that build out. */
@@ -139,7 +148,7 @@ function fillet(pts, rad, closed, cut) {
     const ang = Math.acos(Math.max(-1, Math.min(1, ua[0] * ub[0] + ua[1] * ub[1])));   // inside angle
     if (ang > Math.PI - 0.01 || ang < 0.01) { out.push(p); continue; }
     const share = j => rad[j] && (closed || (j > 0 && j < n - 1)) ? 0.5 : 1;            // two round ends share the piece between them
-    const t = Math.min(rad[i] / Math.tan(ang / 2), la * share((i + n - 1) % n), lb * share((i + 1) % n));
+    const t = Math.min(rad[i] / Math.tan(ang / 2), la * share((i + n - 1) % n), lb * share((i + 1) % n), ang < 1.4 ? Math.min(la, lb) * 0.28 : Infinity);   // sharp points (V, A, Z) keep most of their legs
     const A = [p[0] + ua[0] * t, p[1] + ua[1] * t], B = [p[0] + ub[0] * t, p[1] + ub[1] * t];
     if (cut === 'cut') { out.push(A, B); continue; }
     const r = t * Math.tan(ang / 2), m = r / Math.sin(ang / 2), ux = ua[0] + ub[0], uy = ua[1] + ub[1], ul = Math.hypot(ux, uy);
