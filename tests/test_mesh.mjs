@@ -21,10 +21,11 @@ for (const id of Object.keys(DRAWN)) for (const ch of ALL) { const p = clean({ .
 for (const id of Object.keys(OUTLINE)) { const f = font(id), p = clean({ ...DEFAULTS, font: id }); for (const ch of 'ABCDEFGHIJKLMNOPQRSTUVWXYZÆØÅabgkmqøå0123456789&?!') { if (!f.glyphs[ch] && !f.glyphs[ch.toUpperCase()]) { console.log('  no', ch, 'in', id); continue; } check(buildTile(ch, p, f, false), `${id} ${ch}`, p); } }
 for (const shape of TILE_SHAPES) for (const id of ['geo', 'lobster']) for (const ch of 'AS8Å') { const p = clean({ ...DEFAULTS, ...style(id), shape, weight: 2, solid: 1 }); check(buildTile(ch, p, font(id), true), `${shape} ${id} ${ch}`, p); }
 let s = 5; const rnd = () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
-for (let i = 0; i < 80; i++) { const p = randomParams(DEFAULTS, rnd); check(buildTile('ABERQS&5'[i % 8], p, font(p.font), i % 4 === 0), `random ${i} ${JSON.stringify(p)}`, p); }
+for (let i = 0; i < 400; i++) { const p = randomParams(DEFAULTS, rnd); check(buildTile('ABERQS&5'[i % 8], p, font(p.font), i % 4 === 0), `random ${i} ${JSON.stringify(p)}`, p); }
 for (const id of ['geo', 'pacifico']) { const p = clean({ ...DEFAULTS, ...style(id), layout: 'plate', text: 'Hej Bo\nÆØÅ' }); check(buildPlate(p, font(id), false).piece, 'plate ' + id, p); }
-// the heights of the original: 20, 18, 16 ... 4, 4
-const d = clean({}); ok([0, 1, 2, 8, 9].map(k => finHeight(d, k)).join() === '20,18,16,4,4', 'fin heights');
+// 20, 18, 16 ... down to the 2 mm base; with lowest 4 they stop at 4, as in the original
+const d = clean({}); ok([0, 1, 2, 8, 9].map(k => finHeight(d, k)).join() === '20,18,16,4,2', 'fin heights'); ok(finHeight(clean({ low: 4 }), 12) === 4, 'lowest fin');
+for (const profile of ['peak', 'valley', 'wave', 'flat']) for (const low of [0, 4]) for (const ch of 'LAO8') { const p = clean({ ...DEFAULTS, profile, low, step: 3 }); check(buildTile(ch, p, null, false), `${profile} low ${low} ${ch}`, p); }
 ok(layoutTiles(clean({ text: 'AB C\nD' })).tiles.length === 4, 'layout');
 const z = zip([{ name: 'a.stl', data: toSTL(buildTile('A', d, null, false)) }]); ok(z.size > 1000, 'zip');
 // one version number everywhere

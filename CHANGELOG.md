@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.1.2
+- Lowest goes down to 0, and starts there: the fins step all the way down into the base.
+- Rare random designs no longer leave a tiny crack in the mesh.
+- Visitors, downloads and the donate button are in view under the picture.
+
 ## 1.1.1
 - The app starts with the word LOVE.
 

@@ -10,7 +10,7 @@ export const DEFAULTS = {
   bowl: 1, corner: 0, cut: 'round', waist: 0.5, arch: 0, slant: 0, aspect: 1,          // drawn fonts
   weight: 1, solid: 0, size: 1, shiftX: 0, shiftY: 0, stretch: 0,                      // the letter in its tile
   pitch: 2.95, fin: 1, wobble: 0, waves: 3, seed: 1,                                   // fins
-  profile: 'peak', top: 20, step: 2, low: 4, period: 6,                                // heights (from the bed)
+  profile: 'peak', top: 20, step: 2, low: 0, period: 6,                                // heights (from the bed)
   layout: 'tiles', shape: 'square', tile: 50, base: 2, bevel: 0.8, echoes: 3, gap: 6, perRow: 7, spacing: 9,
   lineWidth: 0.4, layerHeight: 0.2,
 };
@@ -20,7 +20,7 @@ export const LIMITS = {
   bowl: [0, 1], corner: [0, 1], waist: [0.25, 0.75], arch: [0, 1], slant: [-30, 30], aspect: [0.3, 1.4],
   weight: [1, 6], solid: [0, 1], size: [0.3, 1.8], shiftX: [-0.5, 0.5], shiftY: [-0.5, 0.5], stretch: [0, 1],
   pitch: [1.2, 8], fin: [0.4, 5], wobble: [0, 3], waves: [1, 8], seed: [1, 999],
-  top: [2, 60], step: [0, 6], low: [1, 30], period: [2, 12],
+  top: [2, 60], step: [0, 6], low: [0, 30], period: [2, 12],
   tile: [20, 200], base: [0.6, 10], bevel: [0, 3], echoes: [1, 12], gap: [1, 20], perRow: [1, 15], spacing: [0, 40],
   lineWidth: [0.2, 1.2], layerHeight: [0.08, 0.6],
 };
@@ -51,8 +51,7 @@ export function clean(q) {
   p.text = String(p.text).slice(0, 120);
   p.fin = Math.min(p.fin, p.pitch - 0.4);
   p.bevel = Math.min(p.bevel, p.base - 0.2);
-  p.low = Math.max(p.low, p.base + 0.4);
-  p.top = Math.max(p.top, p.low);
+  p.top = Math.max(p.top, p.low, p.base + 0.4);
   return p;
 }
 
@@ -336,12 +335,16 @@ class Mesh {
       if (j) j.holes.push(h);
     }
     for (const { o, holes } of jobs) {
-      const V = [], id = [], H = []; let seed = 1;
+      let V, id, H, t, seed = 1;
+      let amp = 2e-6;
       // a hair of noise, for the triangulation only: it keeps points on a straight line from being skipped, which would leave cracks
-      const jig = () => { seed = (seed * 16807) % 2147483647; return (seed / 2147483647 - 0.5) * 2e-6; };
+      const jig = () => { seed = (seed * 16807) % 2147483647; return (seed / 2147483647 - 0.5) * amp; };
       const add = r => { r.c.pts.forEach(([x, y], i) => { V.push(x + jig(), y + jig()); id.push(r.at + i); }); };
-      add(o); for (const h of holes) { H.push(id.length); add(h); }
-      const t = earcut(V, H);
+      // a full set of triangles has points + 2 x holes - 2 of them; if one went missing, try again with other noise
+      for (let go = 0; go < 12; go++, amp *= 1.6) {
+        V = []; id = []; H = []; add(o); for (const h of holes) { H.push(id.length); add(h); }
+        t = earcut(V, H); if (t.length === 3 * (id.length + 2 * holes.length - 2)) break;
+      }
       for (let i = 0; i < t.length; i += 3) {
         let [a, b, c] = [t[i], t[i + 1], t[i + 2]];
         const s = (V[b * 2] - V[a * 2]) * (V[c * 2 + 1] - V[a * 2 + 1]) - (V[c * 2] - V[a * 2]) * (V[b * 2 + 1] - V[a * 2 + 1]);
@@ -355,11 +358,11 @@ class Mesh {
 /** Height of fin number k (0 = the letter itself). */
 export function finHeight(p, k) {
   k = Math.max(0, k);
-  const drop = p.step * k;
+  const drop = p.step * k, low = Math.max(p.low, p.base);   // lowest 0: the fins run out into the base
   if (p.profile === 'flat') return p.top;
-  if (p.profile === 'valley') return Math.min(p.top, p.low + drop);
-  if (p.profile === 'wave') { const span = Math.min(p.top - p.low, p.step * p.period / 2); return p.top - span * (1 - Math.cos(2 * Math.PI * k / p.period)) / 2; }
-  return Math.max(p.low, p.top - drop);
+  if (p.profile === 'valley') return Math.min(p.top, low + drop);
+  if (p.profile === 'wave') { const span = Math.min(p.top - low, p.step * p.period / 2); return p.top - span * (1 - Math.cos(2 * Math.PI * k / p.period)) / 2; }
+  return Math.max(low, p.top - drop);
 }
 
 /** Distance inside the tile's edge (negative outside), tile centred on 0,0. */
@@ -373,8 +376,19 @@ function clipField(p, w, h) {
 }
 export const edgeMargin = p => Math.max(0.2, p.bevel + 0.15);   // bare base between the tile's edge and the fins
 
-/** One piece: letters' lines on a w x h tile centred on 0,0. */
+/** Every edge must be met by the same edge the other way round: the two cancel out in this sum. */
+function isClosed(x) {
+  let s = 0; const mix = (a, b) => { let h = Math.imul(a, 0x9e3779b1) ^ Math.imul(b + 1, 0x85ebca6b); h = Math.imul(h ^ (h >>> 15), 0x2c1b3c6d); return h ^ (h >>> 13); };
+  for (let i = 0; i < x.length; i += 3) for (let k = 0; k < 3; k++) { const a = x[i + k], b = x[i + (k + 1) % 3]; s = (s + (a < b ? mix(a, b) : -mix(b, a))) | 0; }
+  return s === 0;
+}
+/** Fins that all but touch can cross by a hair on one grid; a slightly finer grid then settles it. */
 function buildPiece(p, lines, closed, w, h, cell) {
+  let m = null; for (let go = 0; go < 6; go++) { m = piece(p, lines, closed, w, h, cell * (1 - go * 0.037)); if (!m || isClosed(m.idx)) break; }
+  return m;
+}
+/** One piece: letters' lines on a w x h tile centred on 0,0. */
+function piece(p, lines, closed, w, h, cell) {
   const loose = p.shape === 'letter' && p.layout !== 'plate';
   const x0 = -w / 2 - cell * 1.5, y0 = -h / 2 - cell * 1.5, nx = Math.ceil((w + cell * 3) / cell) + 1, ny = Math.ceil((h + cell * 3) / cell) + 1;
   let D = distanceGrid(lines, closed, x0, y0, nx, ny, cell);
@@ -409,6 +423,7 @@ function buildPiece(p, lines, closed, w, h, cell) {
   const [ro, ri] = split(rim), floorOut = [...ro], floorIn = [...ri];
   let peak = 0, low = Infinity; const levels = new Set();
   for (const f of bySize) {
+    if (f.z < p.base + 0.15) continue;   // level with the base: nothing to build
     const lo = { c: f.c, at: M.ring(f.c, p.base) }, hi = { c: f.c, at: M.ring(f.c, f.z) };
     M.wall(lo.at, hi.at, f.c.pts.length); floorIn.push(lo);
     const caps = f.holes.map(c => { const a = { c, at: M.ring(c, p.base) }, b = { c, at: M.ring(c, f.z) }; M.wall(a.at, b.at, c.pts.length); floorOut.push(a); return b; });
@@ -530,7 +545,7 @@ export function randomParams(q, rnd = Math.random) {
   if (isDrawn(p)) { const { name, ...st } = DRAWN[p.font]; Object.assign(p, st); if (rnd() < 0.6) Object.assign(p, { bowl: R(0, 1), corner: rnd() < 0.5 ? 0 : R(0, 0.6), waist: R(0.3, 0.7), aspect: R(0.6, 1), slant: rnd() < 0.8 ? 0 : R(-15, 18, 1) }); }
   p.weight = isDrawn(p) ? pick([1, 1, 1, 2, 2, 3]) : 1; p.solid = rnd() < 0.25 ? 1 : 0; p.size = pick([1, 1, 1, 0.8, 0.65]); p.shiftX = p.shiftY = 0;
   p.pitch = R(2, 4, 0.05); p.fin = R(0.8, Math.min(1.8, p.pitch - 0.9), 0.1); p.wobble = rnd() < 0.25 ? R(0.4, 1.6, 0.1) : 0; p.waves = pick([2, 3, 4]); p.seed = 1 + Math.floor(rnd() * 999);
-  p.profile = pick(['peak', 'peak', 'peak', 'valley', 'wave']); p.top = R(10, 24, 1); p.step = R(0.8, 2.6, 0.2); p.low = 4; p.period = pick([4, 6, 8]);
+  p.profile = pick(['peak', 'peak', 'peak', 'valley', 'wave']); p.top = R(10, 24, 1); p.step = R(0.8, 2.6, 0.2); p.low = pick([0, 0, 4]); p.period = pick([4, 6, 8]);
   if (p.layout === 'tiles') p.shape = pick(['square', 'square', 'rounded', 'circle', 'hexagon', 'letter']);
   return clean(p);
 }

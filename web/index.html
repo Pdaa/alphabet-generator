@@ -31,7 +31,7 @@ h1,h2{font-family:inherit;font-weight:700;margin:0}
 @media(max-width:1179px){.app{grid-template-columns:300px minmax(0,1fr);grid-template-areas:"left stage" "right stage";grid-template-rows:auto 1fr}}
 @media(max-width:859px){.app{grid-template-columns:250px minmax(0,1fr);padding:8px}.panel.ctl{padding:10px}.panel .row{grid-template-columns:6.2em minmax(0,1fr) 4em;gap:6px;font-size:12px}}
 /* phone: picture on top, settings straight under it, facts last */
-@media(max-width:559px){.app{display:flex;flex-direction:column;align-items:stretch}.stagecol{display:contents}.stage{position:sticky!important;top:0;z-index:11!important;flex:none}.stage{order:1}.bar{order:2;padding:0!important}.left{order:3}.right{order:4}.stats{order:9}.panel .row{grid-template-columns:7.9em minmax(0,1fr) 4.4em;font-size:13px}}
+@media(max-width:559px){.app{display:flex;flex-direction:column;align-items:stretch}.stagecol{display:contents}.stage{position:sticky!important;top:0;z-index:11!important;flex:none}.stage{order:1}.bar{order:2;padding:0!important}.left{order:3}.right{order:4}.stats{order:9}.foot{order:10}.panel .row{grid-template-columns:7.9em minmax(0,1fr) 4.4em;font-size:13px}}
 .panel{background:var(--panel);border:1px solid var(--line);padding:12px 14px}
 .ctl{display:grid;gap:12px;align-content:start}
 .grp h2{font-size:13px;margin-bottom:6px;text-transform:uppercase;letter-spacing:.08em}
@@ -52,8 +52,8 @@ input[type=range]{width:100%;accent-color:var(--acc)}
 .warn{color:var(--ink);font-weight:700}
 .warn::before{content:"!! "}
 /* stage */
-.stage{position:relative;background:#000;border:1px solid var(--line);height:max(420px,calc(100vh - 175px));width:100%;overflow:hidden}
-@media(max-width:859px){.stage{height:min(calc(100vh - 230px),110vw);min-height:300px}}
+.stage{position:relative;background:#000;border:1px solid var(--line);height:max(420px,calc(100vh - 275px));width:100%;overflow:hidden}
+@media(max-width:859px){.stage{height:min(calc(100vh - 400px),110vw);min-height:300px}}
 @media(max-width:559px){.stage{height:38vh;min-height:230px}}
 .stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block;transition:opacity .15s}
 .stage.paused canvas{opacity:.45}
@@ -83,11 +83,12 @@ input[type=range]{width:100%;accent-color:var(--acc)}
 .drop svg{width:28px;height:28px;flex:none}.drop path{fill:none;stroke:currentColor;stroke-width:2.2;stroke-linejoin:round}.drop .out path{fill:currentColor;stroke:none}
 textarea{width:100%;font:inherit;font-size:18px;letter-spacing:.12em;color:var(--ink);background:#000;border:1px solid var(--line);border-radius:0;padding:8px 10px;resize:vertical;min-height:64px;text-shadow:inherit}
 textarea:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.foot{display:flex;flex-wrap:wrap;gap:0 24px;align-items:flex-start;margin-top:8px;border-top:1px solid var(--line)}.foot #support{margin-top:8px!important}.foot .visits{margin-top:8px;font-size:13px;line-height:1.7}.foot .visits:not(:empty)::before{content:"visitors: "}
 .seg+.seg,textarea+.seg{margin-top:6px}
 .seg{margin-bottom:6px}
 </style>
 <script type="importmap">
-{ "imports": { "three": "./vendor/three.module.min.js?v=1.1.1" } }
+{ "imports": { "three": "./vendor/three.module.min.js?v=1.1.2" } }
 </script>
 </head>
 <body>
@@ -130,8 +131,7 @@ textarea:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
   </div>
   <div class="stats" id="stats"></div>
   <div class="stats" id="warns"></div>
-  <div class="stats visits" id="visits"></div>
-  <div class="stats" id="support"></div>
+  <div class="foot"><div class="stats" id="support"></div><div class="stats visits" id="visits"></div></div>
 </section>
 <section class="panel ctl right" aria-label="Fins, heights and base">
   <div class="grp"><h2>Letter in the tile</h2>
@@ -153,7 +153,7 @@ textarea:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
     <div class="seg" id="profile"></div>
     <div class="row"><span>Highest</span><input type="range" id="r-top" data-k="top" min="2" max="60" step="0.5" data-u="mm" aria-label="Highest" title="Measured from the print bed"><output></output></div>
     <div class="row" data-step><span>Step</span><input type="range" id="r-step" data-k="step" min="0" max="6" step="0.1" data-u="mm" aria-label="Step" title="Height difference from one fin to the next"><output></output></div>
-    <div class="row" data-low><span>Lowest</span><input type="range" id="r-low" data-k="low" min="1" max="30" step="0.5" data-u="mm" aria-label="Lowest"><output></output></div>
+    <div class="row" data-low><span>Lowest</span><input type="range" id="r-low" data-k="low" min="0" max="30" step="0.5" data-u="mm" aria-label="Lowest" title="0: the fins step all the way down into the base"><output></output></div>
     <div class="row" data-wave><span>Wave length</span><input type="range" id="r-period" data-k="period" min="2" max="12" step="1" data-u="fins" aria-label="Wave length"><output></output></div>
   </div>
   <div class="grp"><h2>Base</h2>
@@ -174,13 +174,13 @@ textarea:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
   </div>
 </section>
 </main>
-<script src="support.js?v=1.1.1" data-app="alphabet-generator"></script>
+<script src="support.js?v=1.1.2" data-app="alphabet-generator"></script>
 <script type="module">
 import * as THREE from 'three';
-import { OrbitControls } from './vendor/OrbitControls.js?v=1.1.1';
-import { DEFAULTS, CUTS, PROFILES, LAYOUTS, TILE_SHAPES, DRAWN, OUTLINE, isDrawn, clean, buildTile, buildPlate, layoutTiles, finHeight, hasGlyph, join, volume, toSTL, zip, randomParams, flatten, drawnLetter } from './alphabet.js?v=1.1.1';
+import { OrbitControls } from './vendor/OrbitControls.js?v=1.1.2';
+import { DEFAULTS, CUTS, PROFILES, LAYOUTS, TILE_SHAPES, DRAWN, OUTLINE, isDrawn, clean, buildTile, buildPlate, layoutTiles, finHeight, hasGlyph, join, volume, toSTL, zip, randomParams, flatten, drawnLetter } from './alphabet.js?v=1.1.2';
 
-const APP_VERSION = '1.1.1';   // also in package.json and the ?v= of the imports (checked by tests/test_mesh.mjs)
+const APP_VERSION = '1.1.2';   // also in package.json and the ?v= of the imports (checked by tests/test_mesh.mjs)
 const $ = id => document.getElementById(id), all = q => [...document.querySelectorAll(q)];
 $('ver').textContent = 'v' + APP_VERSION;
 const STYLE = ['bowl', 'corner', 'cut', 'waist', 'arch', 'slant', 'aspect'];
