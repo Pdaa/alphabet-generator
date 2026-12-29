@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="data:,">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Alphabet Generator</title>
+<meta name="claude:search" content="A parametric 3D alphabet maker for 3D printing: type a word and every letter becomes a tile of thin fins that echo the letter's shape and step down in height. Pick from 22 fonts or load your own, change spacing, heights, wobble and tile shape, watch a live 3D preview, and download STL files. Green-on-black terminal look.">
+<meta name="description" content="Design 3D-printable letter tiles made of fins that follow the shape of each letter. 22 fonts or your own, adjustable fins, heights and tiles, with STL download, right in the browser.">
+<style>
+/* The look of the other generators: an old green-phosphor terminal. Controls left and right, the letters in the middle. */
+:root{color-scheme:dark;--bg:#000;--panel:#010801;--line:#0d4a1c;--ink:#39ff6a;--mute:#22b04a;--acc:#39ff6a;--dim:#03170a;--glow:0 0 6px rgba(57,255,106,.45)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 ui-monospace,"SF Mono",Menlo,Consolas,"Liberation Mono","Courier New",monospace;overflow-x:clip;text-shadow:var(--glow)}
+body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:9;background:repeating-linear-gradient(to bottom,rgba(0,0,0,0) 0 2px,rgba(0,0,0,.22) 2px 3px)}
+.stage{position:relative;z-index:10}   /* the preview sits above the scanlines, so it shows without stripes */
+h1,h2{font-family:inherit;font-weight:700;margin:0}
+::selection{background:var(--acc);color:#000}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.top{padding:12px 24px 4px;display:flex;flex-wrap:wrap;gap:6px 18px;align-items:baseline}
+.top h1{font-size:clamp(22px,2.8vw,32px);line-height:1.1;letter-spacing:.02em}
+.top h1::before{content:"> ";color:var(--mute)}
+.cursor{display:inline-block;width:.6em;height:1em;margin-left:.15em;vertical-align:-.12em;background:var(--ink);box-shadow:var(--glow);animation:blink 1.06s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+.top p{margin:0;color:var(--mute);max-width:70ch}
+.ver{font-size:13px;color:var(--mute)}
+/* wide screens (a 1920 × 1080 screen shows everything without scrolling): settings | preview | settings */
+.app{display:grid;grid-template-columns:320px minmax(0,1fr) 320px;grid-template-areas:"left stage right";gap:16px;padding:8px 24px 16px;align-items:start}
+.left{grid-area:left}.right{grid-area:right}.stagecol{grid-area:stage;min-width:0}
+@media(max-width:1279px){.app{grid-template-columns:340px minmax(0,1fr);grid-template-areas:"left stage" "right stage";padding:8px 16px 24px}}
+@media(max-width:860px){.app{grid-template-columns:minmax(0,1fr);grid-template-areas:"stage" "left" "right"}}
+.panel{background:var(--panel);border:1px solid var(--line);padding:12px 14px}
+.ctl{display:grid;gap:12px;align-content:start}
+.grp h2{font-size:13px;margin-bottom:6px;text-transform:uppercase;letter-spacing:.08em}
+.grp h2::before{content:"## ";color:var(--mute)}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button,.btn{font:inherit;font-size:13px;color:var(--ink);background:transparent;border:1px solid var(--line);border-radius:0;padding:6px 10px;min-height:34px;cursor:pointer;text-shadow:inherit}
+.seg button:hover,.btn:hover,.icons button:hover{border-color:var(--ink)}
+.seg button[aria-pressed=true],.icons button[aria-pressed=true],.btn[aria-pressed=true]{background:var(--acc);color:#000;border-color:var(--acc);font-weight:700;text-shadow:none;box-shadow:var(--glow)}
+.btn:disabled{opacity:.4;cursor:default}
+button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.row{display:grid;grid-template-columns:7.9em minmax(0,1fr) 4.4em;gap:8px;align-items:center;margin:2px 0;color:var(--mute);font-size:13px;line-height:1.3}
+.row output{text-align:right;color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap}
+input[type=range]{width:100%;accent-color:var(--acc)}
+.chk{display:flex;gap:8px;align-items:center;color:var(--mute);margin:6px 0}
+.chk input{width:18px;height:18px;accent-color:var(--acc)}
+.note{font-size:13px;color:var(--mute);margin:6px 0 0}
+.hide{display:none!important}
+.icons{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin-bottom:4px}
+.icons button{font:inherit;color:var(--ink);background:transparent;border:1px solid var(--line);border-radius:0;text-shadow:inherit;cursor:pointer;display:grid;justify-items:center;gap:1px;padding:5px 2px 4px;font-size:11px}
+.icons svg{width:26px;height:26px;display:block}
+.icons path{fill:none;stroke:currentColor;stroke-width:2.2;stroke-linejoin:round;filter:drop-shadow(0 0 2px rgba(57,255,106,.6))}
+.icons button[aria-pressed=true] path{filter:none}
+.warn{color:var(--ink);font-weight:700}
+.warn::before{content:"!! "}
+/* stage */
+.stage{position:relative;background:#000;border:1px solid var(--line);height:max(420px,calc(100vh - 175px));width:100%;overflow:hidden}
+@media(max-width:860px){.stage{height:auto;aspect-ratio:4/3}}
+.stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block;transition:opacity .15s}
+.stage.paused canvas{opacity:.45}
+.bar{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center;padding:10px 0 6px}
+.dl{background:var(--acc);color:#000;border-color:var(--acc);font-weight:700;padding:10px 18px;text-shadow:none;box-shadow:var(--glow)}
+.dl::before{content:"[ "}.dl::after{content:" ]"}
+.rand{border-color:var(--acc)}
+.stats{color:var(--mute);font-size:13px;font-variant-numeric:tabular-nums;line-height:1.55}
+.visits{margin-top:4px;font-size:12px}
+.visits:not(:empty)::before{content:"$ visitors: ";color:var(--mute)}
+.stats b{color:var(--ink);font-weight:400}
+.info summary{cursor:pointer;color:var(--mute);font-size:13px;list-style:none;display:inline-block}
+.info summary::-webkit-details-marker{display:none}
+.info summary::before{content:"▸ ";color:var(--ink)}
+.info[open] summary::before{content:"▾ "}
+.info summary:hover{color:var(--ink)}
+#infoWarn{color:var(--ink);font-weight:700}
+.icons button{overflow:hidden;white-space:nowrap}
+.icons .out path{fill:currentColor;stroke:none}
+textarea{width:100%;font:inherit;font-size:18px;letter-spacing:.12em;color:var(--ink);background:#000;border:1px solid var(--line);border-radius:0;padding:8px 10px;resize:vertical;min-height:64px;text-shadow:inherit}
+textarea:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.seg+.icons,.icons+.seg,.seg+.seg,textarea+.seg{margin-top:6px}
+.seg,.icons{margin-bottom:6px}
+</style>
+<script type="importmap">
+{ "imports": { "three": "./vendor/three.module.min.js?v=1.0.0" } }
+</script>
+</head>
+<body>
+<header class="top">
+  <h1>alphabet_generator<span class="cursor" aria-hidden="true"></span></h1><span class="ver" id="ver"></span>
+</header>
+<main class="app">
+<section class="panel ctl left" aria-label="Text and letters">
+  <div class="grp"><h2>Text</h2>
+    <textarea id="text" rows="2" maxlength="120" spellcheck="false" aria-label="Your text"></textarea>
+    <div class="seg" id="chips"></div>
+  </div>
+  <div class="grp"><h2>Font</h2>
+    <div class="icons" id="fonts"></div>
+    <div class="seg"><button id="load">Load your own font</button></div>
+    <input type="file" id="file" accept=".ttf,.otf,.woff" hidden>
+    <p class="note hide" id="fontNote"></p>
+  </div>
+  <div class="grp" data-drawn><h2>Letter style</h2>
+    <div class="seg" id="cut"></div>
+    <div class="row"><span>Bowls</span><input type="range" id="r-bowl" data-k="bowl" min="0" max="1" step="0.01" data-u="%" aria-label="Bowls" title="How round O, C, S and B are: 0% square, 100% circles"><output></output></div>
+    <div class="row"><span>Corners</span><input type="range" id="r-corner" data-k="corner" min="0" max="1" step="0.01" data-u="%" aria-label="Corners" title="Rounds the corners of E, F, L and so on"><output></output></div>
+    <div class="row"><span>Waist</span><input type="range" id="r-waist" data-k="waist" min="0.25" max="0.75" step="0.01" data-u="%" aria-label="Waist" title="Height of the middle bar"><output></output></div>
+    <div class="row"><span>Letter width</span><input type="range" id="r-aspect" data-k="aspect" min="0.3" max="1.4" step="0.01" data-u="%" aria-label="Letter width"><output></output></div>
+    <div class="row"><span>Slant</span><input type="range" id="r-slant" data-k="slant" min="-30" max="30" step="1" data-u="°" aria-label="Slant"><output></output></div>
+    <label class="chk"><input type="checkbox" id="arch"> Square A M N W Y</label>
+  </div>
+</section>
+<section class="stagecol">
+  <div class="stage" id="stage"><canvas id="c3d" aria-label="3D preview of the letters"></canvas></div>
+  <div class="bar">
+    <button class="btn rand" id="rand">Randomize</button>
+    <button class="btn" id="back" disabled>Back</button>
+    <button class="btn" id="view">From above</button>
+    <button class="btn" id="spin" aria-pressed="false">Turntable</button>
+    <span style="flex:1"></span>
+    <button class="btn" id="link">Copy link</button>
+    <button class="btn" id="zip" title="One STL file for each different letter">ZIP of letters</button>
+    <button class="btn dl" id="dl">Download STL</button>
+  </div>
+  <div class="stats" id="stats"></div>
+  <div class="stats" id="warns"></div>
+  <div class="stats visits" id="visits"></div>
+  <div class="stats" id="support"></div>
+</section>
+<section class="panel ctl right" aria-label="Fins, heights and base">
+  <div class="grp"><h2>Letter in the tile</h2>
+    <div class="row"><span>Weight</span><input type="range" id="r-weight" data-k="weight" min="1" max="6" step="1" data-u="lines" aria-label="Weight" title="How many fins stand at full height"><output></output></div>
+    <label class="chk"><input type="checkbox" id="solid"> Solid letter</label>
+    <div class="row"><span>Size</span><input type="range" id="r-size" data-k="size" min="0.3" max="1.8" step="0.01" data-u="%" aria-label="Size" title="Over 100% crops the letter"><output></output></div>
+    <div class="row"><span>Sideways</span><input type="range" id="r-shiftX" data-k="shiftX" min="-0.5" max="0.5" step="0.01" data-u="%" aria-label="Sideways"><output></output></div>
+    <div class="row"><span>Up / down</span><input type="range" id="r-shiftY" data-k="shiftY" min="-0.5" max="0.5" step="0.01" data-u="%" aria-label="Up / down"><output></output></div>
+    <label class="chk" data-out><input type="checkbox" id="stretch"> Stretch to fill the tile</label>
+  </div>
+  <div class="grp"><h2>Fins</h2>
+    <div class="row"><span>Spacing</span><input type="range" id="r-pitch" data-k="pitch" min="1.2" max="8" step="0.05" data-u="mm2" aria-label="Spacing" title="From one fin to the next"><output></output></div>
+    <div class="row"><span>Thickness</span><input type="range" id="r-fin" data-k="fin" min="0.4" max="5" step="0.05" data-u="mm2" aria-label="Thickness"><output></output></div>
+    <div class="row"><span>Wobble</span><input type="range" id="r-wobble" data-k="wobble" min="0" max="3" step="0.05" data-u="mm2" aria-label="Wobble"><output></output></div>
+    <div class="row" data-wob><span>Waves</span><input type="range" id="r-waves" data-k="waves" min="1" max="8" step="1" aria-label="Waves"><output></output></div>
+    <div class="row" data-wob><span>Seed</span><input type="range" id="r-seed" data-k="seed" min="1" max="999" step="1" aria-label="Seed"><output></output></div>
+  </div>
+  <div class="grp"><h2>Heights</h2>
+    <div class="seg" id="profile"></div>
+    <div class="row"><span>Highest</span><input type="range" id="r-top" data-k="top" min="2" max="60" step="0.5" data-u="mm" aria-label="Highest" title="Measured from the print bed"><output></output></div>
+    <div class="row" data-step><span>Step</span><input type="range" id="r-step" data-k="step" min="0" max="6" step="0.1" data-u="mm" aria-label="Step" title="Height difference from one fin to the next"><output></output></div>
+    <div class="row" data-low><span>Lowest</span><input type="range" id="r-low" data-k="low" min="1" max="30" step="0.5" data-u="mm" aria-label="Lowest"><output></output></div>
+    <div class="row" data-wave><span>Wave length</span><input type="range" id="r-period" data-k="period" min="2" max="12" step="1" data-u="fins" aria-label="Wave length"><output></output></div>
+  </div>
+  <div class="grp"><h2>Base</h2>
+    <div class="seg" id="layout"></div>
+    <div class="seg" id="shape"></div>
+    <div class="row"><span>Tile</span><input type="range" id="r-tile" data-k="tile" min="20" max="200" step="1" data-u="mm" aria-label="Tile" title="Size of one letter tile (on one plate: the height of a line)"><output></output></div>
+    <div class="row"><span>Thickness</span><input type="range" id="r-base" data-k="base" min="0.6" max="10" step="0.1" data-u="mm" aria-label="Thickness"><output></output></div>
+    <div class="row"><span>Bevel</span><input type="range" id="r-bevel" data-k="bevel" min="0" max="3" step="0.1" data-u="mm" aria-label="Bevel"><output></output></div>
+    <div class="row" data-echo><span>Echoes</span><input type="range" id="r-echoes" data-k="echoes" min="1" max="12" step="1" data-u="fins" aria-label="Echoes" title="How many fins follow the letter outwards"><output></output></div>
+    <div class="row" data-plate><span>Letter gap</span><input type="range" id="r-spacing" data-k="spacing" min="0" max="40" step="0.5" data-u="mm" aria-label="Letter gap"><output></output></div>
+    <div class="row" data-tiles><span>Tile gap</span><input type="range" id="r-gap" data-k="gap" min="1" max="20" step="1" data-u="mm" aria-label="Tile gap"><output></output></div>
+    <div class="row" data-tiles><span>Per row</span><input type="range" id="r-perRow" data-k="perRow" min="1" max="15" step="1" aria-label="Per row"><output></output></div>
+  </div>
+  <div class="grp"><h2>Print check</h2>
+    <div class="row"><span>Line width</span><input type="range" id="r-lineWidth" data-k="lineWidth" min="0.2" max="1.2" step="0.05" data-u="mm2" aria-label="Line width"><output></output></div>
+    <div class="row"><span>Layer height</span><input type="range" id="r-layerHeight" data-k="layerHeight" min="0.08" max="0.6" step="0.02" data-u="mm2" aria-label="Layer height"><output></output></div>
+    <label class="chk"><input type="checkbox" id="swap" checked> Letter in a second colour</label>
+  </div>
+</section>
+</main>
+<script src="support.js?v=1.0.0" data-app="alphabet-generator"></script>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from './vendor/OrbitControls.js?v=1.0.0';
+import { DEFAULTS, CUTS, PROFILES, LAYOUTS, TILE_SHAPES, DRAWN, OUTLINE, isDrawn, clean, buildTile, buildPlate, layoutTiles, finHeight, hasGlyph, join, volume, toSTL, zip, randomParams, flatten, drawnLetter } from './alphabet.js?v=1.0.0';
+
+const APP_VERSION = '1.0.0';   // also in package.json and the ?v= of the imports (checked by tests/test_mesh.mjs)
+const $ = id => document.getElementById(id), all = q => [...document.querySelectorAll(q)];
+$('ver').textContent = 'v' + APP_VERSION;
+const STYLE = ['bowl', 'corner', 'cut', 'waist', 'arch', 'slant', 'aspect'];
+
+/* ---------- state + link ---------- */
+let P = { ...DEFAULTS };
+const undo = [];
+const encode = p => { const q = new URLSearchParams(); for (const k in DEFAULTS) if (p[k] !== DEFAULTS[k]) q.set(k, p[k]); return q.toString(); };
+function decode(s) {
+  const q = new URLSearchParams(s), p = {}; for (const k in DEFAULTS) if (q.has(k)) p[k] = q.get(k);
+  const c = clean(p); if (!isDrawn(c) && !(c.font in OUTLINE)) c.font = 'geo';
+  return c;
+}
+if (location.hash.includes('=')) P = decode(location.hash.slice(1));
+
+/* ---------- fonts ---------- */
+const FONTS = {};   // id -> { name, glyphs }
+const getFont = async id => id in DRAWN ? null : FONTS[id] ||= await fetch(`fonts/${id}.json?v=${APP_VERSION}`).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); });
+let font = null, wanted = 0;
+async function setFont(id) {
+  const my = ++wanted; let f = null;
+  try { f = await getFont(id); } catch (e) { note('This font could not be loaded. Check your connection and try again.'); return; }
+  if (my !== wanted) return;
+  font = f; P.font = id;
+  if (id in DRAWN) for (const k of STYLE) P[k] = DRAWN[id][k];
+  else P.weight = 1;   // extra weight on a letter that is already bold closes its holes
+  changed();
+}
+function note(t) { $('fontNote').textContent = t; $('fontNote').classList.toggle('hide', !t); }
+$('load').onclick = () => $('file').click();
+$('file').onchange = async () => {
+  const f = $('file').files[0]; $('file').value = ''; if (!f) return;
+  note('Loading…');
+  try {
+    if (!window.opentype) await new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'vendor/opentype.min.js?v=' + APP_VERSION; s.onload = ok; s.onerror = no; document.head.append(s); });
+    const o = window.opentype.parse(await f.arrayBuffer()), glyphs = {}, n = v => +v.toFixed(1), k = 1000 / o.unitsPerEm;
+    for (let i = 0; i < o.glyphs.length; i++) {
+      const g = o.glyphs.get(i); if (!g.unicodes?.length || g.unicodes[0] < 33) continue;
+      const d = g.path.commands.map(c => c.type === 'Z' ? 'Z' : c.type + [c.x1, c.y1, c.x2, c.y2, c.x, c.y].filter(v => v !== undefined).map(v => n(v * k)).join(' ')).join('');
+      if (d) for (const u of g.unicodes) glyphs[String.fromCodePoint(u)] = d;
+    }
+    if (!Object.keys(glyphs).length) throw new Error('empty');
+    FONTS.own = { name: f.name.replace(/\.\w+$/, ''), glyphs };
+    note(''); fontButtons(); await setFont('own');
+  } catch (e) { note('That file could not be read as a font. Use a .ttf, .otf or .woff file.'); }
+};
+let icons = {};
+function iconFor(id) {
+  const box = (L, cls) => { let a = 1e9, b = 1e9, c = -1e9, d = -1e9; for (const l of L) for (const [x, y] of l) { a = Math.min(a, x); b = Math.min(b, y); c = Math.max(c, x); d = Math.max(d, y); } const k = 22 / Math.max(c - a, d - b); return L.map(l => 'M' + l.map(([x, y]) => (15 + (x - (a + c) / 2) * k).toFixed(1) + ' ' + (15 - (y - (b + d) / 2) * k).toFixed(1)).join('L')).join(''); };
+  const d = id === 'own' ? FONTS.own.glyphs.R || Object.values(FONTS.own.glyphs)[0] : icons[id];
+  return `<svg viewBox="0 0 30 30"${id in DRAWN ? '' : ' class="out"'}><path d="${id in DRAWN ? box(DRAWN_R[id]) : d ? box(flatten(d, 6)) : ''}"/></svg>`;
+}
+const DRAWN_R = Object.fromEntries(Object.entries(DRAWN).map(([k, s]) => [k, drawnLetter('R', { ...DEFAULTS, ...s }, s.aspect, 1)]));
+function fontButtons() {
+  $('fonts').replaceChildren(...[...Object.keys(DRAWN), ...Object.keys(OUTLINE), ...(FONTS.own ? ['own'] : [])].map(id => {
+    const b = document.createElement('button'); b.dataset.v = id; b.innerHTML = iconFor(id);
+    const name = id === 'own' ? FONTS.own.name : DRAWN[id]?.name || OUTLINE[id]; b.append(id === 'own' ? 'Yours' : name); b.title = name;
+    b.onclick = () => { remember(); note(''); setFont(id); };
+    return b;
+  }));
+}
+fontButtons();
+fetch('fonts/icons.json?v=' + APP_VERSION).then(r => r.json()).then(j => { icons = j; fontButtons(); sync(); }).catch(() => {});
+
+/* ---------- controls ---------- */
+const UNIT = { '%': v => Math.round(v * 100) + '%', mm: v => +v.toFixed(1) + ' mm', mm2: v => v.toFixed(2) + ' mm', '°': v => v + '°', lines: v => v + (v === 1 ? ' line' : ' lines'), fins: v => v + (v === 1 ? ' fin' : ' fins') };
+const seg = (id, list, names = {}) => $(id).append(...list.map(v => { const b = document.createElement('button'); b.textContent = names[v] || v; b.dataset.v = v; b.onclick = () => { remember(); P[id] = v; changed(id === 'layout'); }; return b; }));
+seg('cut', CUTS, { round: 'round bends', cut: 'cut bends' }); seg('profile', PROFILES, { peak: 'letter high', valley: 'letter low', flat: 'level', wave: 'waves' });
+seg('layout', LAYOUTS, { tiles: 'tiles', plate: 'one plate' }); seg('shape', TILE_SHAPES);
+const AZ = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+for (const [label, t] of [['A–Z', AZ], ['a–z', AZ.toLowerCase()], ['Æ Ø Å', 'ÆØÅ'], ['0–9', '0123456789'], ['& ? ! ♥', '&?!♥']]) { const b = document.createElement('button'); b.textContent = label; b.onclick = () => { remember(); P.text = t; changed(true); }; $('chips').append(b); }
+$('text').onfocus = () => remember();
+$('text').oninput = () => { P.text = $('text').value; changed(true); };
+let last = '';
+function remember() { const s = JSON.stringify(P); if (s === last) return; last = s; undo.push(s); if (undo.length > 60) undo.shift(); $('back').disabled = false; }
+const REFIT = ['tile', 'gap', 'perRow', 'spacing', 'top'];
+for (const el of all('input[data-k]')) { el.onpointerdown = el.onkeydown = () => remember(); el.oninput = () => { P[el.dataset.k] = +el.value; changed(REFIT.includes(el.dataset.k)); }; }
+for (const k of ['arch', 'solid', 'stretch']) $(k).onchange = () => { remember(); P[k] = $(k).checked ? 1 : 0; changed(); };
+$('swap').onchange = () => { colours(); };
+function sync() {
+  const c = clean(P);
+  for (const el of all('input[data-k]')) { const k = el.dataset.k; el.value = P[k]; el.nextElementSibling.textContent = (UNIT[el.dataset.u] || String)(+c[k]); }
+  for (const id of ['cut', 'profile', 'layout', 'shape']) for (const b of $(id).children) b.setAttribute('aria-pressed', b.dataset.v === P[id]);
+  for (const b of $('fonts').children) b.setAttribute('aria-pressed', b.dataset.v === P.font);
+  for (const k of ['arch', 'solid', 'stretch']) $(k).checked = !!P[k];
+  if ($('text').value !== P.text) $('text').value = P.text;
+  const show = (a, on) => all(`[data-${a}]`).forEach(e => e.classList.toggle('hide', !on)), plate = P.layout === 'plate';
+  show('drawn', isDrawn(P)); show('out', !isDrawn(P) && !plate); show('wob', P.wobble > 0); show('step', P.profile !== 'flat'); show('low', P.profile !== 'flat'); show('wave', P.profile === 'wave');
+  show('plate', plate); show('tiles', !plate); show('echo', !plate && P.shape === 'letter'); $('zip').classList.toggle('hide', plate);
+  for (const b of $('shape').children) b.classList.toggle('hide', plate && !['square', 'rounded'].includes(b.dataset.v));
+}
+
+/* ---------- preview ---------- */
+const canvas = $('c3d'), renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.localClippingEnabled = true;
+const scene = new THREE.Scene(); scene.background = new THREE.Color(0x000000);
+const camera = new THREE.PerspectiveCamera(30, 1, 1, 9000); camera.up.set(0, 0, 1);
+const controls = new OrbitControls(camera, canvas); controls.enableDamping = true; controls.maxPolarAngle = Math.PI * 0.52;
+scene.add(new THREE.HemisphereLight(0xffffff, 0x04200c, 1.5));
+const key = new THREE.DirectionalLight(0xffffff, 2.4); key.position.set(-260, -200, 380); scene.add(key);
+const rim = new THREE.DirectionalLight(0xb0ffc4, 0.8); rim.position.set(300, 260, 160); scene.add(rim);
+const bed = new THREE.Group(), turn = new THREE.Group(); scene.add(bed, turn);
+const below = new THREE.Plane(new THREE.Vector3(0, 0, -1), 1e4), above = new THREE.Plane(new THREE.Vector3(0, 0, 1), 1e4);
+const matA = new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, roughness: 0.5, metalness: 0.05, flatShading: true, clippingPlanes: [below] });
+const matB = new THREE.MeshStandardMaterial({ color: 0xf4fff0, roughness: 0.5, flatShading: true, clippingPlanes: [above] });
+
+/** Height where a second colour would start, so that only the letter gets it. 0: the letter isn't the highest part. */
+function swapHeight(c) {
+  if (c.profile === 'flat' || c.profile === 'valley') return 0;
+  const second = finHeight(c, 1), z = Math.ceil(second / c.layerHeight - 1e-6) * c.layerHeight;
+  return z < c.top - c.layerHeight * 0.9 ? z : 0;
+}
+function colours() { const z = $('swap').checked ? swapHeight(clean(P)) : 0; below.constant = z ? z + 0.01 : 1e4; above.constant = z ? -z - 0.01 : -1e4; matB.visible = z > 0; }
+function toGeometry(piece, top) {
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(piece.pos, 3)); g.setIndex(new THREE.BufferAttribute(piece.idx, 1));
+  const n = piece.pos.length / 3, col = new Float32Array(n * 3), lo = new THREE.Color(0x05461b), hi = new THREE.Color(0x39ff6a), c = new THREE.Color();
+  for (let i = 0; i < n; i++) { c.lerpColors(lo, hi, Math.min(1, Math.max(0, piece.pos[i * 3 + 2] / top)) ** 1.3); col.set([c.r, c.g, c.b], i * 3); }
+  g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.computeBoundingSphere(); return g;
+}
+/* Tiles are built one by one between frames, so the sliders stay smooth with a whole alphabet on screen. */
+let cache = new Map(), slots = [], jobs = [], info = { missing: [], w: 0, h: 0 };
+const keyOf = c => { const { text, gap, perRow, spacing, lineWidth, layerHeight, layout, ...r } = c; return JSON.stringify(r) + (font ? font.name : ''); };
+function rebuild() {
+  const c = clean(P); jobs = [];
+  const want = c.layout === 'plate' ? [{ ch: '\0plate', x: 0, y: 0 }] : layoutTiles(c).tiles.filter(t => hasGlyph(t.ch, c, font));
+  info.missing = [...new Set([...c.text].filter(ch => !/\s/.test(ch) && !hasGlyph(ch, c, font)))];
+  while (slots.length > want.length) { const s = slots.pop(); turn.remove(s.a, s.b); }
+  while (slots.length < want.length) { const a = new THREE.Mesh(new THREE.BufferGeometry(), matA), b = new THREE.Mesh(a.geometry, matB); turn.add(a, b); slots.push({ a, b, ch: null }); }
+  const k = keyOf(c) + (c.layout === 'plate' ? c.text + c.spacing + 'plate' : ''), fresh = new Map(), old = cache;
+  want.forEach((t, i) => {
+    const s = slots[i], id = t.ch + k; s.id = id;
+    s.a.position.set(t.x, t.y, 0); s.b.position.set(t.x, t.y, 0);
+    if (s.ch !== t.ch) { s.a.visible = s.b.visible = false; s.ch = t.ch; }
+    if (old.has(id)) { fresh.set(id, old.get(id)); put(s, old.get(id)); } else if (!jobs.some(j => j.id === id)) jobs.push({ id, ch: t.ch, c });
+  });
+  const spare = [...old].filter(([id]) => !fresh.has(id)).slice(-90); cache = new Map([...spare, ...fresh]);
+  for (const [id, v] of old) if (!cache.has(id)) dropped.push(v.geo);
+  colours(); work();
+}
+const dropped = [];
+function put(s, v) { s.a.geometry = s.b.geometry = v.geo; s.a.visible = s.b.visible = true; }
+function work() {
+  const t0 = performance.now();
+  while (jobs.length && performance.now() - t0 < 45) {
+    const j = jobs.shift(), piece = j.ch === '\0plate' ? buildPlate(j.c, font, false).piece : buildTile(j.ch, j.c, font, false);
+    if (!piece) { for (const s of slots) if (s.id === j.id) s.a.visible = s.b.visible = false; continue; }
+    const v = { geo: toGeometry(piece, j.c.top), vol: volume(piece), w: piece.w, h: piece.h, tris: piece.idx.length / 3, fins: piece.fins }; cache.set(j.id, v);
+    for (const s of slots) if (s.id === j.id) put(s, v);
+  }
+  if (!jobs.length) { const used = new Set(slots.map(s => s.a.geometry)); for (const g of dropped.splice(0)) if (!used.has(g)) g.dispose(); if (refit) fit(); stats(); }
+}
+let refit = true, topView = false;
+function extent() { const c = clean(P); if (c.layout === 'plate') { const v = cache.get(slots[0]?.id); return v ? [v.w, v.h, c] : [100, 50, c]; } const l = layoutTiles(c); return [l.w || 50, l.h || 50, c]; }
+function fit() {
+  refit = false;
+  const [w, h, c] = extent(), asp = camera.aspect || 1.5, t = Math.tan(camera.fov * Math.PI / 360);
+  const lean = topView ? 0.0001 : 0.72, H = h * Math.cos(lean) + c.top * Math.sin(lean) * 1.5;
+  const d = Math.max((w * 1.04) / (2 * t * asp), (H * 1.15) / (2 * t)) + h / 2 * Math.sin(lean) + c.top;
+  controls.target.set(0, 0, c.top * 0.3);
+  camera.position.set(topView ? 0 : -d * 0.05, -Math.sin(lean) * d, Math.cos(lean) * d); camera.near = d / 100; camera.far = d * 20; camera.updateProjectionMatrix(); controls.update();
+  bed.clear(); const s = Math.ceil(Math.max(w, h, 100) * 1.5 / 20) * 20, grid = new THREE.GridHelper(s, s / 10, 0x0f5c26, 0x07300f); grid.rotation.x = Math.PI / 2; grid.position.z = -0.3; bed.add(grid);
+}
+$('view').onclick = () => { topView = !topView; $('view').textContent = topView ? 'From the side' : 'From above'; turn.rotation.z = 0; fit(); };
+let spinning = false;
+$('spin').onclick = () => { spinning = !spinning; $('spin').setAttribute('aria-pressed', spinning); if (!spinning) turn.rotation.z = 0; };
+function resize() { const r = $('stage').getBoundingClientRect(); if (!r.width) return; renderer.setSize(r.width, r.height, false); camera.aspect = r.width / r.height; camera.updateProjectionMatrix(); fit(); }
+new ResizeObserver(resize).observe($('stage'));
+let tPrev = performance.now();
+function loop(t) { requestAnimationFrame(loop); const dt = Math.min(0.05, (t - tPrev) / 1000); tPrev = t; if (jobs.length) work(); if (spinning) turn.rotation.z += dt * 0.4; controls.update(); renderer.render(scene, camera); }
+
+/* ---------- facts and warnings ---------- */
+function stats() {
+  const [w, h, c] = extent(), used = slots.map(s => cache.get(s.id)).filter(Boolean), vol = used.reduce((a, v) => a + v.vol, 0), z = swapHeight(c);
+  $('stats').innerHTML = !used.length ? 'Type some text to start.' :
+    `size <b>${w.toFixed(0)} × ${h.toFixed(0)} × ${c.top.toFixed(0)} mm</b>` + (c.layout === 'tiles' ? ` · <b>${used.length}</b> tile${used.length > 1 ? 's' : ''} of ${c.tile} mm` : '') +
+    ` · at most <b>${(vol / 1000 * 1.24).toFixed(0)} g</b> PLA · fins <b>${(c.fin / c.lineWidth).toFixed(1)}</b> lines thick` +
+    (z ? `<br>letter in a second colour: change filament at <b>${z.toFixed(2)} mm</b>, layer ${Math.round(z / c.layerHeight) + 1}` : '');
+  const W = [];
+  if (info.missing.length) W.push(`Not in this font: ${info.missing.join(' ')}`);
+  if (used.length && c.fin < 2 * c.lineWidth - 0.001) W.push(`The fins are thinner than two ${c.lineWidth.toFixed(2)} mm lines, so they will be weak. Make them at least ${(2 * c.lineWidth).toFixed(2)} mm.`);
+  if (c.pitch - c.fin < 0.8) W.push(`Only ${(c.pitch - c.fin).toFixed(2)} mm between the fins: they may fuse together. Raise the spacing.`);
+  if ((c.top - c.base) / c.fin > 22) W.push(`The highest fins are ${((c.top - c.base) / c.fin).toFixed(0)} times as tall as they are thick, and may wobble while printing. Make them thicker or lower.`);
+  if (c.step > 0 && c.step < c.layerHeight && c.profile !== 'flat') W.push('The height step is smaller than one layer, so some fins come out equally high.');
+  if (used.length && Math.max(w, h) > 250) W.push(c.layout === 'tiles' ? 'All the tiles together are larger than most print beds (around 250 mm). Use ZIP of letters, or fewer per row.' : 'Larger than most print beds (around 250 mm). Make the tile smaller, or use separate tiles.');
+  $('warns').replaceChildren(...W.map(s => { const d = document.createElement('div'); d.className = 'warn'; d.textContent = s; return d; }));
+  $('dl').disabled = $('zip').disabled = !used.length;
+}
+
+/* ---------- changes ---------- */
+let pending = false;
+function changed(f = false) {
+  refit ||= f; if (pending) return; pending = true;
+  requestAnimationFrame(() => { pending = false; sync(); rebuild(); try { history.replaceState(null, '', '#' + encode(P.font === 'own' ? { ...P, font: 'geo' } : P)); } catch (e) {} });
+}
+async function restore(q) { const p = clean(q); try { font = await getFont(p.font); } catch (e) { p.font = 'geo'; font = null; } wanted++; P = p; last = ''; changed(true); }
+$('back').onclick = () => { if (undo.length) restore(JSON.parse(undo.pop())); $('back').disabled = !undo.length; };
+$('rand').onclick = async () => { remember(); const q = randomParams(P); if (P.shape !== q.shape) refit = true; const u = undo.length; await restore(q); $('back').disabled = !u; };
+const flash = (id, t, back) => { $(id).textContent = t; setTimeout(() => $(id).textContent = back, 1800); };
+$('link').onclick = async () => { try { await navigator.clipboard.writeText(location.href.split('#')[0] + '#' + encode(P.font === 'own' ? { ...P, font: 'geo' } : P)); flash('link', 'Copied', 'Copy link'); } catch (e) { flash('link', 'Copy the address bar', 'Copy link'); } };
+
+/* ---------- files ---------- */
+let host = null;
+window.claude?.use?.('downloads').then(d => { host = d; }).catch(() => {});
+async function save(name, blob) {
+  if (host) { try { await host.save({ filename: name, data: blob }); } catch (e) {} return; }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.append(a); a.click(); a.remove(); window.countDownload?.(); setTimeout(() => URL.revokeObjectURL(a.href), 8000);
+}
+const NAMES = { '&': 'and', '?': 'question', '!': 'exclamation', '.': 'dot', ',': 'comma', ':': 'colon', '-': 'dash', '+': 'plus', '=': 'equals', '/': 'slash', '#': 'hash', '%': 'percent', '(': 'open', ')': 'close', "'": 'apostrophe', '"': 'quote', '*': 'star', '♥': 'heart' };
+const fileOf = ch => NAMES[ch] || (/\p{Lu}|\p{N}/u.test(ch) ? ch : /\p{Ll}/u.test(ch) ? 'small_' + ch : 'u' + ch.codePointAt(0).toString(16));
+const fontName = () => (P.font === 'own' ? FONTS.own.name : P.font).replace(/[^\w-]+/g, '_');
+const word = () => [...P.text].filter(c => /[\p{L}\p{N}]/u.test(c)).slice(0, 16).join('') || 'letters';
+const pause = () => new Promise(r => setTimeout(r, 0));
+async function tiles(btn, chars, c, f) {
+  const out = new Map(); let i = 0;
+  for (const ch of chars) { $(btn).textContent = `Building ${++i} / ${chars.length}`; await pause(); const t = buildTile(ch, c, f, true); if (t) out.set(ch, t); }
+  return out;
+}
+async function run(btn, label, job) { $('dl').disabled = $('zip').disabled = true; $(btn).textContent = 'Building…'; await pause(); try { await job(clean(P), font); } catch (e) { console.error(e); note('The file could not be made. Try fewer letters or a smaller tile.'); } $(btn).textContent = label; $('dl').disabled = $('zip').disabled = false; }
+$('dl').onclick = () => run('dl', 'Download STL', async (c, f) => {
+  const name = `${word()}_${fontName()}_${c.tile}mm`; let m;
+  if (c.layout === 'plate') m = buildPlate(c, f, true).piece;
+  else { const L = layoutTiles(c).tiles, T = await tiles('dl', [...new Set(L.map(t => t.ch))], c, f); m = join(L.filter(t => T.has(t.ch)).map(t => ({ piece: T.get(t.ch), x: t.x, y: t.y }))); }
+  await save(name + '.stl', new Blob([toSTL(m, name)], { type: 'model/stl' }));
+});
+$('zip').onclick = () => run('zip', 'ZIP of letters', async (c, f) => {
+  const T = await tiles('zip', [...new Set(layoutTiles(c).tiles.map(t => t.ch))], c, f);
+  await save(`${word()}_${fontName()}_letters.zip`, zip([...T].map(([ch, t]) => ({ name: `${fileOf(ch)}_${fontName()}.stl`, data: toSTL(t, fileOf(ch)) }))));
+});
+
+/* Visitor counter, same as the other generators: each browser is counted once. If the service is down, the line stays empty. */
+if (location.hostname === 'pdaa.github.io') (function visitors() {
+  const API = 'https://countapi.mileshilliard.com/api/v1/', KEY = 'pdaa-alphabet-generator-visitors';
+  let seen = false; try { seen = localStorage.getItem('alphabetVisitor') === '1'; } catch (e) {}
+  fetch(API + (seen ? 'get' : 'hit') + '/' + KEY).then(r => r.ok ? r.json() : null).then(j => {
+    const n = j && parseInt(j.value, 10); if (!(n > 0)) return;
+    if (!seen) { try { localStorage.setItem('alphabetVisitor', '1'); } catch (e) {} }
+    $('visits').textContent = n.toLocaleString('en-US');
+  }).catch(() => {});
+})();
+
+const hot = window.claude?.hot;
+hot?.snapshot?.(() => ({ ...P, font: P.font === 'own' ? 'geo' : P.font }));
+resize(); requestAnimationFrame(loop);
+if (hot?.ready) hot.ready(d => restore(d?.text !== undefined ? d : P)); else restore(P);
+window.__app = { get P() { return P; }, restore, busy: () => jobs.length || pending };
+</script>
+</body>
+</html>

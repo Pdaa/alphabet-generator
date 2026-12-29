@@ -1,0 +1,11 @@
+{
+  "name": "alphabet-generator",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Design 3D-printable letter tiles made of fins, in many fonts, and export watertight STL files, in the browser.",
+  "scripts": {
+    "test": "node tests/test_mesh.mjs",
+    "serve": "python3 -m http.server 8000 --directory web"
+  }
+}
