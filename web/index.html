@@ -25,18 +25,21 @@ h1,h2{font-family:inherit;font-weight:700;margin:0}
 .top p{margin:0;color:var(--mute);max-width:70ch}
 .ver{font-size:13px;color:var(--mute)}
 /* wide screens (a 1920 × 1080 screen shows everything without scrolling): settings | preview | settings */
-.app{display:grid;grid-template-columns:320px minmax(0,1fr) 320px;grid-template-areas:"left stage right";gap:16px;padding:8px 24px 16px;align-items:start}
-.left{grid-area:left}.right{grid-area:right}.stagecol{grid-area:stage;min-width:0}
-@media(max-width:1279px){.app{grid-template-columns:340px minmax(0,1fr);grid-template-areas:"left stage" "right stage";padding:8px 16px 24px}}
-@media(max-width:860px){.app{grid-template-columns:minmax(0,1fr);grid-template-areas:"stage" "left" "right"}}
+.app{display:grid;grid-template-columns:300px minmax(0,1fr) 300px;grid-template-areas:"left stage right";gap:8px;padding:8px 16px 16px;align-items:start}
+.left{grid-area:left}.right{grid-area:right}
+.stagecol{grid-area:stage;min-width:0;position:sticky;top:8px;z-index:11}   /* the picture stays in view while the settings scroll */
+@media(max-width:1179px){.app{grid-template-columns:300px minmax(0,1fr);grid-template-areas:"left stage" "right stage";grid-template-rows:auto 1fr}}
+@media(max-width:859px){.app{grid-template-columns:250px minmax(0,1fr);padding:8px}.panel.ctl{padding:10px}.panel .row{grid-template-columns:6.2em minmax(0,1fr) 4em;gap:6px;font-size:12px}}
+/* phone: picture on top, settings straight under it, facts last */
+@media(max-width:559px){.app{display:flex;flex-direction:column;align-items:stretch}.stagecol{display:contents}.stage{position:sticky!important;top:0;z-index:11!important;flex:none}.stage{order:1}.bar{order:2;padding:0!important}.left{order:3}.right{order:4}.stats{order:9}.panel .row{grid-template-columns:7.9em minmax(0,1fr) 4.4em;font-size:13px}}
 .panel{background:var(--panel);border:1px solid var(--line);padding:12px 14px}
 .ctl{display:grid;gap:12px;align-content:start}
 .grp h2{font-size:13px;margin-bottom:6px;text-transform:uppercase;letter-spacing:.08em}
 .grp h2::before{content:"## ";color:var(--mute)}
 .seg{display:flex;flex-wrap:wrap;gap:6px}
 .seg button,.btn{font:inherit;font-size:13px;color:var(--ink);background:transparent;border:1px solid var(--line);border-radius:0;padding:6px 10px;min-height:34px;cursor:pointer;text-shadow:inherit}
-.seg button:hover,.btn:hover,.icons button:hover{border-color:var(--ink)}
-.seg button[aria-pressed=true],.icons button[aria-pressed=true],.btn[aria-pressed=true]{background:var(--acc);color:#000;border-color:var(--acc);font-weight:700;text-shadow:none;box-shadow:var(--glow)}
+.seg button:hover,.btn:hover{border-color:var(--ink)}
+.seg button[aria-pressed=true],.btn[aria-pressed=true]{background:var(--acc);color:#000;border-color:var(--acc);font-weight:700;text-shadow:none;box-shadow:var(--glow)}
 .btn:disabled{opacity:.4;cursor:default}
 button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 .row{display:grid;grid-template-columns:7.9em minmax(0,1fr) 4.4em;gap:8px;align-items:center;margin:2px 0;color:var(--mute);font-size:13px;line-height:1.3}
@@ -46,16 +49,12 @@ input[type=range]{width:100%;accent-color:var(--acc)}
 .chk input{width:18px;height:18px;accent-color:var(--acc)}
 .note{font-size:13px;color:var(--mute);margin:6px 0 0}
 .hide{display:none!important}
-.icons{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin-bottom:4px}
-.icons button{font:inherit;color:var(--ink);background:transparent;border:1px solid var(--line);border-radius:0;text-shadow:inherit;cursor:pointer;display:grid;justify-items:center;gap:1px;padding:5px 2px 4px;font-size:11px}
-.icons svg{width:26px;height:26px;display:block}
-.icons path{fill:none;stroke:currentColor;stroke-width:2.2;stroke-linejoin:round;filter:drop-shadow(0 0 2px rgba(57,255,106,.6))}
-.icons button[aria-pressed=true] path{filter:none}
 .warn{color:var(--ink);font-weight:700}
 .warn::before{content:"!! "}
 /* stage */
 .stage{position:relative;background:#000;border:1px solid var(--line);height:max(420px,calc(100vh - 175px));width:100%;overflow:hidden}
-@media(max-width:860px){.stage{height:auto;aspect-ratio:4/3}}
+@media(max-width:859px){.stage{height:min(calc(100vh - 230px),110vw);min-height:300px}}
+@media(max-width:559px){.stage{height:38vh;min-height:230px}}
 .stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block;transition:opacity .15s}
 .stage.paused canvas{opacity:.45}
 .bar{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center;padding:10px 0 6px}
@@ -72,15 +71,23 @@ input[type=range]{width:100%;accent-color:var(--acc)}
 .info[open] summary::before{content:"▾ "}
 .info summary:hover{color:var(--ink)}
 #infoWarn{color:var(--ink);font-weight:700}
-.icons button{overflow:hidden;white-space:nowrap}
-.icons .out path{fill:currentColor;stroke:none}
+.drop{position:relative;margin-bottom:6px}
+#fontBtn{width:100%;display:flex;align-items:center;gap:10px;font:inherit;font-size:15px;color:var(--ink);background:#000;border:1px solid var(--line);padding:5px 10px;min-height:44px;cursor:pointer;text-shadow:inherit;text-align:left}
+#fontBtn:hover,#fontBtn[aria-expanded=true]{border-color:var(--ink)}
+#fontBtn::after{content:"▾";margin-left:auto}#fontBtn[aria-expanded=true]::after{content:"▴"}
+#fonts{position:absolute;z-index:12;left:0;right:0;top:100%;max-height:min(420px,60vh);overflow-y:auto;background:#010801;border:1px solid var(--ink);border-top:0;scrollbar-color:var(--mute) #000}
+#fonts h3{margin:0;padding:8px 10px 4px;font-size:12px;font-weight:400;color:var(--mute)}
+#fonts button{display:flex;align-items:center;gap:10px;width:100%;font:inherit;font-size:14px;color:var(--ink);background:transparent;border:0;padding:4px 10px;min-height:38px;cursor:pointer;text-shadow:inherit;text-align:left}
+#fonts button:hover,#fonts button:focus-visible{background:#0a3a18;outline:0}
+#fonts button[aria-selected=true]{background:var(--acc);color:#000;font-weight:700;text-shadow:none}
+.drop svg{width:28px;height:28px;flex:none}.drop path{fill:none;stroke:currentColor;stroke-width:2.2;stroke-linejoin:round}.drop .out path{fill:currentColor;stroke:none}
 textarea{width:100%;font:inherit;font-size:18px;letter-spacing:.12em;color:var(--ink);background:#000;border:1px solid var(--line);border-radius:0;padding:8px 10px;resize:vertical;min-height:64px;text-shadow:inherit}
 textarea:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
-.seg+.icons,.icons+.seg,.seg+.seg,textarea+.seg{margin-top:6px}
-.seg,.icons{margin-bottom:6px}
+.seg+.seg,textarea+.seg{margin-top:6px}
+.seg{margin-bottom:6px}
 </style>
 <script type="importmap">
-{ "imports": { "three": "./vendor/three.module.min.js?v=1.0.0" } }
+{ "imports": { "three": "./vendor/three.module.min.js?v=1.1.0" } }
 </script>
 </head>
 <body>
@@ -94,7 +101,7 @@ textarea:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
     <div class="seg" id="chips"></div>
   </div>
   <div class="grp"><h2>Font</h2>
-    <div class="icons" id="fonts"></div>
+    <div class="drop" id="drop"><button id="fontBtn" aria-haspopup="listbox" aria-expanded="false" aria-controls="fonts"></button><div id="fonts" class="hide" role="listbox" aria-label="Fonts"></div></div>
     <div class="seg"><button id="load">Load your own font</button></div>
     <input type="file" id="file" accept=".ttf,.otf,.woff" hidden>
     <p class="note hide" id="fontNote"></p>
@@ -167,13 +174,13 @@ textarea:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
   </div>
 </section>
 </main>
-<script src="support.js?v=1.0.0" data-app="alphabet-generator"></script>
+<script src="support.js?v=1.1.0" data-app="alphabet-generator"></script>
 <script type="module">
 import * as THREE from 'three';
-import { OrbitControls } from './vendor/OrbitControls.js?v=1.0.0';
-import { DEFAULTS, CUTS, PROFILES, LAYOUTS, TILE_SHAPES, DRAWN, OUTLINE, isDrawn, clean, buildTile, buildPlate, layoutTiles, finHeight, hasGlyph, join, volume, toSTL, zip, randomParams, flatten, drawnLetter } from './alphabet.js?v=1.0.0';
+import { OrbitControls } from './vendor/OrbitControls.js?v=1.1.0';
+import { DEFAULTS, CUTS, PROFILES, LAYOUTS, TILE_SHAPES, DRAWN, OUTLINE, isDrawn, clean, buildTile, buildPlate, layoutTiles, finHeight, hasGlyph, join, volume, toSTL, zip, randomParams, flatten, drawnLetter } from './alphabet.js?v=1.1.0';
 
-const APP_VERSION = '1.0.0';   // also in package.json and the ?v= of the imports (checked by tests/test_mesh.mjs)
+const APP_VERSION = '1.1.0';   // also in package.json and the ?v= of the imports (checked by tests/test_mesh.mjs)
 const $ = id => document.getElementById(id), all = q => [...document.querySelectorAll(q)];
 $('ver').textContent = 'v' + APP_VERSION;
 const STYLE = ['bowl', 'corner', 'cut', 'waist', 'arch', 'slant', 'aspect'];
@@ -227,14 +234,30 @@ function iconFor(id) {
   return `<svg viewBox="0 0 30 30"${id in DRAWN ? '' : ' class="out"'}><path d="${id in DRAWN ? box(DRAWN_R[id]) : d ? box(flatten(d, 6)) : ''}"/></svg>`;
 }
 const DRAWN_R = Object.fromEntries(Object.entries(DRAWN).map(([k, s]) => [k, drawnLetter('R', { ...DEFAULTS, ...s }, s.aspect, 1)]));
+const nameOf = id => id === 'own' ? FONTS.own.name : DRAWN[id]?.name || OUTLINE[id];
+const face = (b, id) => { b.innerHTML = iconFor(id); b.append(nameOf(id)); };
 function fontButtons() {
-  $('fonts').replaceChildren(...[...Object.keys(DRAWN), ...Object.keys(OUTLINE), ...(FONTS.own ? ['own'] : [])].map(id => {
-    const b = document.createElement('button'); b.dataset.v = id; b.innerHTML = iconFor(id);
-    const name = id === 'own' ? FONTS.own.name : DRAWN[id]?.name || OUTLINE[id]; b.append(id === 'own' ? 'Yours' : name); b.title = name;
-    b.onclick = () => { remember(); note(''); setFont(id); };
+  const title = t => { const e = document.createElement('h3'); e.textContent = t; return e; };
+  const option = id => {
+    const b = document.createElement('button'); b.dataset.v = id; b.setAttribute('role', 'option'); face(b, id);
+    b.onclick = () => { remember(); note(''); openFonts(false); setFont(id); };
     return b;
-  }));
+  };
+  $('fonts').replaceChildren(...(FONTS.own ? [title('your font'), option('own')] : []), title('line fonts, adjustable'), ...Object.keys(DRAWN).map(option), title('outline fonts'), ...Object.keys(OUTLINE).map(option));
 }
+function openFonts(on, focus = true) {
+  $('fonts').classList.toggle('hide', !on); $('fontBtn').setAttribute('aria-expanded', on);
+  if (on) { const b = $('fonts').querySelector('[aria-selected=true]') || $('fonts').querySelector('button'); b.focus({ preventScroll: true }); $('fonts').scrollTop = b.offsetTop - 90; } else if (focus) $('fontBtn').focus();
+}
+$('fontBtn').onclick = () => openFonts($('fonts').classList.contains('hide'));
+$('drop').onkeydown = e => {
+  const open = !$('fonts').classList.contains('hide');
+  if (e.key === 'Escape' && open) return openFonts(false);
+  if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
+  e.preventDefault(); if (!open) return openFonts(true);
+  const L = [...$('fonts').querySelectorAll('button')], i = L.indexOf(document.activeElement); L[Math.min(L.length - 1, Math.max(0, i + (e.key === 'ArrowDown' ? 1 : -1)))].focus();
+};
+addEventListener('pointerdown', e => { if (!$('drop').contains(e.target) && !$('fonts').classList.contains('hide')) openFonts(false, false); });
 fontButtons();
 fetch('fonts/icons.json?v=' + APP_VERSION).then(r => r.json()).then(j => { icons = j; fontButtons(); sync(); }).catch(() => {});
 
@@ -257,7 +280,8 @@ function sync() {
   const c = clean(P);
   for (const el of all('input[data-k]')) { const k = el.dataset.k; el.value = P[k]; el.nextElementSibling.textContent = (UNIT[el.dataset.u] || String)(+c[k]); }
   for (const id of ['cut', 'profile', 'layout', 'shape']) for (const b of $(id).children) b.setAttribute('aria-pressed', b.dataset.v === P[id]);
-  for (const b of $('fonts').children) b.setAttribute('aria-pressed', b.dataset.v === P.font);
+  for (const b of $('fonts').querySelectorAll('button')) b.setAttribute('aria-selected', b.dataset.v === P.font);
+  face($('fontBtn'), P.font);
   for (const k of ['arch', 'solid', 'stretch']) $(k).checked = !!P[k];
   if ($('text').value !== P.text) $('text').value = P.text;
   const show = (a, on) => all(`[data-${a}]`).forEach(e => e.classList.toggle('hide', !on)), plate = P.layout === 'plate';
