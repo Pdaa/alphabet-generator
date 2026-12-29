@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.1.1
+- The app starts with the word LOVE.
+
 ## 1.1.0
 - Fonts are in a dropdown.
 - The settings sit closer to the picture, and the picture stays in view while you scroll.

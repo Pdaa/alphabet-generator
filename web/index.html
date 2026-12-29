@@ -87,7 +87,7 @@ textarea:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 .seg{margin-bottom:6px}
 </style>
 <script type="importmap">
-{ "imports": { "three": "./vendor/three.module.min.js?v=1.1.0" } }
+{ "imports": { "three": "./vendor/three.module.min.js?v=1.1.1" } }
 </script>
 </head>
 <body>
@@ -174,13 +174,13 @@ textarea:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
   </div>
 </section>
 </main>
-<script src="support.js?v=1.1.0" data-app="alphabet-generator"></script>
+<script src="support.js?v=1.1.1" data-app="alphabet-generator"></script>
 <script type="module">
 import * as THREE from 'three';
-import { OrbitControls } from './vendor/OrbitControls.js?v=1.1.0';
-import { DEFAULTS, CUTS, PROFILES, LAYOUTS, TILE_SHAPES, DRAWN, OUTLINE, isDrawn, clean, buildTile, buildPlate, layoutTiles, finHeight, hasGlyph, join, volume, toSTL, zip, randomParams, flatten, drawnLetter } from './alphabet.js?v=1.1.0';
+import { OrbitControls } from './vendor/OrbitControls.js?v=1.1.1';
+import { DEFAULTS, CUTS, PROFILES, LAYOUTS, TILE_SHAPES, DRAWN, OUTLINE, isDrawn, clean, buildTile, buildPlate, layoutTiles, finHeight, hasGlyph, join, volume, toSTL, zip, randomParams, flatten, drawnLetter } from './alphabet.js?v=1.1.1';
 
-const APP_VERSION = '1.1.0';   // also in package.json and the ?v= of the imports (checked by tests/test_mesh.mjs)
+const APP_VERSION = '1.1.1';   // also in package.json and the ?v= of the imports (checked by tests/test_mesh.mjs)
 const $ = id => document.getElementById(id), all = q => [...document.querySelectorAll(q)];
 $('ver').textContent = 'v' + APP_VERSION;
 const STYLE = ['bowl', 'corner', 'cut', 'waist', 'arch', 'slant', 'aspect'];
@@ -188,7 +188,7 @@ const STYLE = ['bowl', 'corner', 'cut', 'waist', 'arch', 'slant', 'aspect'];
 /* ---------- state + link ---------- */
 let P = { ...DEFAULTS };
 const undo = [];
-const encode = p => { const q = new URLSearchParams(); for (const k in DEFAULTS) if (p[k] !== DEFAULTS[k]) q.set(k, p[k]); return q.toString(); };
+const encode = p => { const q = new URLSearchParams(); for (const k in DEFAULTS) if (k === 'text' || p[k] !== DEFAULTS[k]) q.set(k, p[k]); return q.toString(); };
 function decode(s) {
   const q = new URLSearchParams(s), p = {}; for (const k in DEFAULTS) if (q.has(k)) p[k] = q.get(k);
   const c = clean(p); if (!isDrawn(c) && !(c.font in OUTLINE)) c.font = 'geo';

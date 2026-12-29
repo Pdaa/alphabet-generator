@@ -6,7 +6,7 @@ import earcut from './vendor/earcut.js';
 
 /* ---------- settings ---------- */
 export const DEFAULTS = {
-  text: 'HEAT', font: 'geo',
+  text: 'LOVE', font: 'geo',
   bowl: 1, corner: 0, cut: 'round', waist: 0.5, arch: 0, slant: 0, aspect: 1,          // drawn fonts
   weight: 1, solid: 0, size: 1, shiftX: 0, shiftY: 0, stretch: 0,                      // the letter in its tile
   pitch: 2.95, fin: 1, wobble: 0, waves: 3, seed: 1,                                   // fins
