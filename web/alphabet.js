@@ -41,7 +41,7 @@ export const DRAWN = {
   tower:   { name: 'Tower',   bowl: 0,    corner: 0,    cut: 'round', waist: 0.75, arch: 1, slant: 0,  aspect: 0.45 },
 };
 export const GROUPS = {
-  'bold': { 'bebas-neue': 'Bebas', anton: 'Anton', oswald: 'Oswald', poppins: 'Poppins', 'archivo-black': 'Archivo Black', 'russo-one': 'Russo', 'passion-one': 'Passion', 'fugaz-one': 'Fugaz', graduate: 'Graduate' },
+  'bold': { 'heros-bold': 'Helvetica-like Bold', roboto: 'Roboto', 'roboto-bold': 'Roboto Bold', 'bebas-neue': 'Bebas', anton: 'Anton', oswald: 'Oswald', poppins: 'Poppins', 'archivo-black': 'Archivo Black', 'russo-one': 'Russo', 'passion-one': 'Passion', 'fugaz-one': 'Fugaz', graduate: 'Graduate' },
   'round and fun': { fredoka: 'Fredoka', 'baloo-2': 'Baloo', comfortaa: 'Comfortaa', righteous: 'Righteous', 'titan-one': 'Titan', chango: 'Chango', 'bowlby-one': 'Bowlby', bangers: 'Bangers', shrikhand: 'Shrikhand' },
   'tech and pixel': { orbitron: 'Orbitron', audiowide: 'Audiowide', michroma: 'Michroma', 'chakra-petch': 'Chakra Petch', bungee: 'Bungee', 'press-start-2p': 'Pixel', silkscreen: 'Silkscreen', vt323: 'Terminal' },
   'classic and slab': { 'abril-fatface': 'Abril', 'playfair-display': 'Playfair', 'rozha-one': 'Rozha', cinzel: 'Cinzel', limelight: 'Limelight', 'alfa-slab-one': 'Alfa Slab', rye: 'Rye' },

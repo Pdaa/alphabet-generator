@@ -7,7 +7,7 @@ Design 3D-printable letters made of thin fins, and download them as STL. The fin
 ## How to use it
 
 1. Type your **text**, or press **A–Z**, **a–z**, **Æ Ø Å** or **0–9**. Press Enter for a new line.
-2. Pick a **font**, or **load your own** (.ttf, .otf or .woff). Your font stays on your computer.
+2. Pick a **font**, or **load your own** (.ttf, .otf, .ttc or .woff). Your font stays on your computer.
 3. The first twelve fonts are drawn from lines (capitals only), and you can shape them under **Letter style**: **bowls**, **corners**, **waist**, **letter width** and **slant**.
 4. Under **Letter in the tile**, set how many fins make up the letter (**weight**), make it **solid**, and set its size and position.
 5. Under **Fins** and **Heights**, set the spacing, thickness, wobble, highest and lowest fin and the step between them.

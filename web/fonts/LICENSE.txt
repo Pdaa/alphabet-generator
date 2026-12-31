@@ -44,6 +44,10 @@ Creepster: Copyright (c) 2011, Font Diner, Inc (diner@fontdiner.com),
 Uncial Antiqua: Copyright (c) 2011 by Brian J. Bonislawsky DBA Astigmatic (AOETI)
 Stardos Stencil: Copyright (c) 2011 by vernon adams (vern@newtypography.co.uk),
 Black Ops One: Copyright 2022 The Black-Ops Project Authors (https://github.com/googlefonts/googlefonts-project-template)
+Roboto: Copyright 2011 The Roboto Project Authors (https://github.com/googlefonts/roboto-classic)
+
+Helvetica-like Bold: outlines of TeX Gyre Heros Bold, Copyright 2007-2018 B. Jackowski and J. M. Nowacki (on behalf of TeX users groups),
+based on URW Nimbus Sans L, under the GUST Font License: https://www.gust.org.pl/projects/e-foundry/licenses
 
 This Font Software is licensed under the SIL Open Font License, Version 1.1.
 This license is copied below, and is also available with a FAQ at:

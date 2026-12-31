@@ -5,8 +5,8 @@
 <link rel="icon" href="data:,">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Alphabet Generator</title>
-<meta name="claude:search" content="A parametric 3D alphabet maker for 3D printing: type a word and every letter becomes a tile of thin fins that echo the letter's shape and step down in height. Pick from 56 fonts or load your own, change spacing, heights, wobble and tile shape, watch a live 3D preview, and download STL files. Green-on-black terminal look.">
-<meta name="description" content="Design 3D-printable letter tiles made of fins that follow the shape of each letter. 56 fonts or your own, adjustable fins, heights and tiles, with STL download, right in the browser.">
+<meta name="claude:search" content="A parametric 3D alphabet maker for 3D printing: type a word and every letter becomes a tile of thin fins that echo the letter's shape and step down in height. Pick from 59 fonts or load your own, change spacing, heights, wobble and tile shape, watch a live 3D preview, and download STL files. Green-on-black terminal look.">
+<meta name="description" content="Design 3D-printable letter tiles made of fins that follow the shape of each letter. 59 fonts or your own, adjustable fins, heights and tiles, with STL download, right in the browser.">
 <style>
 /* The look of the other generators: an old green-phosphor terminal. Controls left and right, the letters in the middle. */
 :root{color-scheme:dark;--bg:#000;--panel:#010801;--line:#0d4a1c;--ink:#39ff6a;--mute:#22b04a;--acc:#39ff6a;--dim:#03170a;--glow:0 0 6px rgba(57,255,106,.45)}
@@ -81,6 +81,7 @@ input[type=range]{width:100%;accent-color:var(--acc)}
 #fonts button:hover,#fonts button:focus-visible{background:#0a3a18;outline:0}
 #fonts button[aria-selected=true]{background:var(--acc);color:#000;font-weight:700;text-shadow:none}
 .drop svg{width:28px;height:28px;flex:none}.drop path{fill:none;stroke:currentColor;stroke-width:2.2;stroke-linejoin:round}.drop .out path{fill:currentColor;stroke:none}
+#faces{width:100%;min-height:38px;font:inherit;font-size:14px;color:var(--ink);background:#000;border:1px solid var(--line);border-radius:0;padding:6px 8px;margin-bottom:6px}
 textarea{width:100%;font:inherit;font-size:18px;letter-spacing:.12em;color:var(--ink);background:#000;border:1px solid var(--line);border-radius:0;padding:8px 10px;resize:vertical;min-height:64px;text-shadow:inherit}
 textarea:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 .foot{display:flex;flex-wrap:wrap;gap:0 24px;align-items:flex-start;margin-top:8px;border-top:1px solid var(--line)}.foot #support{margin-top:8px!important}.foot .visits{margin-top:8px;font-size:13px;line-height:1.7}.foot .visits:not(:empty)::before{content:"visitors: "}
@@ -88,7 +89,7 @@ textarea:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 .seg{margin-bottom:6px}
 </style>
 <script type="importmap">
-{ "imports": { "three": "./vendor/three.module.min.js?v=1.2.0" } }
+{ "imports": { "three": "./vendor/three.module.min.js?v=1.3.0" } }
 </script>
 </head>
 <body>
@@ -104,7 +105,8 @@ textarea:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
   <div class="grp"><h2>Font</h2>
     <div class="drop" id="drop"><button id="fontBtn" aria-haspopup="listbox" aria-expanded="false" aria-controls="fonts"></button><div id="fonts" class="hide" role="listbox" aria-label="Fonts"></div></div>
     <div class="seg"><button id="load">Load your own font</button></div>
-    <input type="file" id="file" accept=".ttf,.otf,.woff" hidden>
+    <select id="faces" class="hide" aria-label="Style of your font"></select>
+    <input type="file" id="file" accept=".ttf,.otf,.ttc,.otc,.woff" hidden>
     <p class="note hide" id="fontNote"></p>
   </div>
   <div class="grp" data-drawn><h2>Letter style</h2>
@@ -174,13 +176,13 @@ textarea:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
   </div>
 </section>
 </main>
-<script src="support.js?v=1.2.0" data-app="alphabet-generator"></script>
+<script src="support.js?v=1.3.0" data-app="alphabet-generator"></script>
 <script type="module">
 import * as THREE from 'three';
-import { OrbitControls } from './vendor/OrbitControls.js?v=1.2.0';
-import { DEFAULTS, CUTS, PROFILES, LAYOUTS, TILE_SHAPES, DRAWN, OUTLINE, GROUPS, isDrawn, clean, buildTile, buildPlate, layoutTiles, finHeight, hasGlyph, join, volume, toSTL, zip, randomParams, flatten, drawnLetter } from './alphabet.js?v=1.2.0';
+import { OrbitControls } from './vendor/OrbitControls.js?v=1.3.0';
+import { DEFAULTS, CUTS, PROFILES, LAYOUTS, TILE_SHAPES, DRAWN, OUTLINE, GROUPS, isDrawn, clean, buildTile, buildPlate, layoutTiles, finHeight, hasGlyph, join, volume, toSTL, zip, randomParams, flatten, drawnLetter } from './alphabet.js?v=1.3.0';
 
-const APP_VERSION = '1.2.0';   // also in package.json and the ?v= of the imports (checked by tests/test_mesh.mjs)
+const APP_VERSION = '1.3.0';   // also in package.json and the ?v= of the imports (checked by tests/test_mesh.mjs)
 const $ = id => document.getElementById(id), all = q => [...document.querySelectorAll(q)];
 $('ver').textContent = 'v' + APP_VERSION;
 const STYLE = ['bowl', 'corner', 'cut', 'waist', 'arch', 'slant', 'aspect'];
@@ -211,21 +213,45 @@ async function setFont(id) {
 }
 function note(t) { $('fontNote').textContent = t; $('fontNote').classList.toggle('hide', !t); }
 $('load').onclick = () => $('file').click();
+/** The plain fonts inside a file: one for .ttf and .otf, several for a .ttc collection. Only the tables needed for outlines are kept. */
+function facesOf(buf) {
+  const d = new DataView(buf), tag = o => String.fromCharCode(d.getUint8(o), d.getUint8(o + 1), d.getUint8(o + 2), d.getUint8(o + 3));
+  if (tag(0).startsWith('wOF')) return [buf];
+  const at = tag(0) === 'ttcf' ? Array.from({ length: d.getUint32(8) }, (_, i) => d.getUint32(12 + i * 4)) : [0];
+  const need = ['cmap', 'head', 'hhea', 'hmtx', 'maxp', 'name', 'OS/2', 'post', 'glyf', 'loca', 'CFF ', 'ltag'];
+  return at.map(o => {
+    const T = []; for (let i = 0; i < d.getUint16(o + 4); i++) { const r = o + 12 + i * 16; if (need.includes(tag(r))) T.push([r, d.getUint32(r + 8), d.getUint32(r + 12)]); }
+    let p = 12 + T.length * 16; const size = T.reduce((s, t) => s + (t[2] + 3 & ~3), p), out = new Uint8Array(size), v = new DataView(out.buffer);
+    v.setUint32(0, d.getUint32(o)); v.setUint16(4, T.length);
+    T.forEach(([r, from, len], i) => { const q = 12 + i * 16; out.set(new Uint8Array(buf, r, 8), q); v.setUint32(q + 8, p); v.setUint32(q + 12, len); out.set(new Uint8Array(buf, from, len), p); p += len + 3 & ~3; });
+    return out.buffer;
+  });
+}
+function outlines(o, name) {
+  const glyphs = {}, n = v => +v.toFixed(1), k = 1000 / o.unitsPerEm;
+  for (let i = 0; i < o.glyphs.length; i++) {
+    const g = o.glyphs.get(i); if (!g.unicodes?.length) continue;
+    const d = g.path.commands.map(c => c.type === 'Z' ? 'Z' : c.type + [c.x1, c.y1, c.x2, c.y2, c.x, c.y].filter(v => v !== undefined).map(v => n(v * k)).join(' ')).join('');
+    if (d) for (const u of g.unicodes) if (u > 32) glyphs[String.fromCodePoint(u)] = d;
+  }
+  if (!Object.keys(glyphs).length) throw new Error('empty');
+  return { name, glyphs };
+}
+let faces = [];   // the styles in the file that was loaded last
+async function useFace(i) { FONTS.own = outlines(faces[i].font, faces[i].name); fontButtons(); await setFont('own'); }
+$('faces').onchange = () => { remember(); useFace(+$('faces').value).catch(() => note('This style could not be read.')); };
 $('file').onchange = async () => {
   const f = $('file').files[0]; $('file').value = ''; if (!f) return;
   note('Loading…');
   try {
     if (!window.opentype) await new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'vendor/opentype.min.js?v=' + APP_VERSION; s.onload = ok; s.onerror = no; document.head.append(s); });
-    const o = window.opentype.parse(await f.arrayBuffer()), glyphs = {}, n = v => +v.toFixed(1), k = 1000 / o.unitsPerEm;
-    for (let i = 0; i < o.glyphs.length; i++) {
-      const g = o.glyphs.get(i); if (!g.unicodes?.length || g.unicodes[0] < 33) continue;
-      const d = g.path.commands.map(c => c.type === 'Z' ? 'Z' : c.type + [c.x1, c.y1, c.x2, c.y2, c.x, c.y].filter(v => v !== undefined).map(v => n(v * k)).join(' ')).join('');
-      if (d) for (const u of g.unicodes) glyphs[String.fromCodePoint(u)] = d;
-    }
-    if (!Object.keys(glyphs).length) throw new Error('empty');
-    FONTS.own = { name: f.name.replace(/\.\w+$/, ''), glyphs };
-    note(''); fontButtons(); await setFont('own');
-  } catch (e) { note('That file could not be read as a font. Use a .ttf, .otf or .woff file.'); }
+    const base = f.name.replace(/\.\w+$/, ''), found = [], parts = facesOf(await f.arrayBuffer());
+    for (const b of parts) { try { const font = window.opentype.parse(b), N = font.names; found.push({ font, name: parts.length > 1 ? N.fullName?.en || Object.values(N.fullName || {})[0] || `${base} ${found.length + 1}` : base }); } catch (e) {} }
+    if (!found.length) throw new Error('empty');
+    const start = Math.max(0, found.findIndex(x => /\bbold$/i.test(x.name) && !/condensed/i.test(x.name)));   // a collection opens on its Bold
+    remember(); faces = found; await useFace(start); note('');
+    $('faces').replaceChildren(...faces.map((x, i) => new Option(x.name, i, i === start, i === start))); $('faces').classList.toggle('hide', faces.length < 2);
+  } catch (e) { note('That file could not be read as a font. Use a .ttf, .otf, .ttc or .woff file.'); }
 };
 let icons = {};
 function iconFor(id) {
@@ -285,7 +311,7 @@ function sync() {
   for (const k of ['arch', 'solid', 'stretch']) $(k).checked = !!P[k];
   if ($('text').value !== P.text) $('text').value = P.text;
   const show = (a, on) => all(`[data-${a}]`).forEach(e => e.classList.toggle('hide', !on)), plate = P.layout === 'plate';
-  show('drawn', isDrawn(P)); show('out', !isDrawn(P) && !plate); show('wob', P.wobble > 0); show('step', P.profile !== 'flat'); show('low', P.profile !== 'flat'); show('wave', P.profile === 'wave');
+  $('faces').classList.toggle('hide', P.font !== 'own' || faces.length < 2); show('drawn', isDrawn(P)); show('out', !isDrawn(P) && !plate); show('wob', P.wobble > 0); show('step', P.profile !== 'flat'); show('low', P.profile !== 'flat'); show('wave', P.profile === 'wave');
   show('plate', plate); show('tiles', !plate); show('echo', !plate && P.shape === 'letter'); $('zip').classList.toggle('hide', plate);
   for (const b of $('shape').children) b.classList.toggle('hide', plate && !['square', 'rounded'].includes(b.dataset.v));
 }

@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.3.0
+- New fonts: Roboto, Roboto Bold and a free Helvetica-like Bold.
+- You can load .ttc font collections, such as Helvetica Neue on a Mac, and pick the style.
+
 ## 1.2.0
 - 34 more fonts: 5 line fonts and 29 outline fonts, sorted into groups.
 
